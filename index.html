@@ -1,0 +1,3320 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF 文字轉外框 → AI 工具</title>
+<style>
+:root {
+  --bg: #f6f6f4; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e3e2dd;
+  --accent: #1f6f5c; --accent-ink: #ffffff; --accent-soft: #e5f1ed;
+  --ok: #1f7a4d; --warn: #9a6200; --warn-soft: #fff4dd; --bad: #b3261e; --bad-soft: #fdecea;
+  --radius: 12px;
+  font-family: "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161615; --card: #20201e; --ink: #ecebe6; --muted: #a3a29b; --line: #34332f;
+    --accent: #5fc2a4; --accent-ink: #0d1f19; --accent-soft: #1d3a31; --ok: #6cd49c; --warn: #f0b44a; --warn-soft: #3a2f17; --bad: #ff8a80; --bad-soft: #3d1f1c; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+header h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: .5px; }
+header p { margin: 0; color: var(--muted); }
+.badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-left: 8px; vertical-align: middle; font-weight: 600; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+.settings { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 28px; }
+.settings .full { grid-column: 1 / -1; }
+.label { font-weight: 600; margin-bottom: 8px; display: block; }
+.dpi-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dpi-row input { width: 110px; font-size: 18px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
+.chip { border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 5px 12px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.modes { display: flex; flex-direction: column; gap: 6px; }
+.modes label { display: flex; gap: 8px; align-items: baseline; cursor: pointer; }
+.modes small { color: var(--muted); }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+.drop { margin-top: 18px; border: 2px dashed var(--line); border-radius: var(--radius); padding: 38px 20px; text-align: center; cursor: pointer; background: var(--card); transition: border-color .15s, background .15s; }
+.drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop strong { font-size: 18px; display: block; margin-bottom: 4px; }
+.drop span { color: var(--muted); }
+.toolbar { display: flex; justify-content: space-between; align-items: center; margin: 22px 0 10px; gap: 10px; }
+.toolbar h2 { font-size: 17px; margin: 0; }
+.results { display: flex; flex-direction: column; gap: 14px; }
+.result .head { display: flex; align-items: center; gap: 10px; }
+.result .fname { font-weight: 600; font-size: 16px; word-break: break-all; flex: 1; }
+.pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
+.pill.run { background: var(--accent-soft); color: var(--accent); }
+.pill.ok { background: var(--accent-soft); color: var(--ok); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.summary { color: var(--muted); margin: 6px 0 0; }
+.progress { color: var(--muted); margin: 6px 0 0; font-size: 14px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.btn { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn[disabled] { opacity: .5; cursor: default; }
+.notes { margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: 14px; }
+.notes.warn { background: var(--warn-soft); color: var(--warn); }
+.notes.bad { background: var(--bad-soft); color: var(--bad); }
+.notes.info { background: var(--accent-soft); color: var(--ink); }
+.notes ul { margin: 0; padding-left: 18px; }
+details.tbl { margin-top: 10px; }
+details.tbl summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13.5px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st-ok { color: var(--ok); } .st-warn { color: var(--warn); } .st-bad { color: var(--bad); } .st-muted { color: var(--muted); }
+.preview { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.preview figure { margin: 0; }
+.preview figcaption { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.preview iframe { width: 100%; height: 360px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.help { margin-top: 26px; }
+.help summary { cursor: pointer; font-weight: 600; }
+.help li { margin: 4px 0; }
+footer { margin-top: 28px; color: var(--muted); font-size: 12.5px; text-align: center; }
+@media (max-width: 720px) { .settings, .preview { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>PDF 文字轉外框 → AI <span class="badge">離線可用</span></h1>
+    <p>電腦沒有字型也能轉：直接用 PDF 裡內嵌的字形，把文字變成和原本一模一樣的向量外框，輸出 Illustrator 可以開的 .ai 檔。檔案只在這台電腦處理，不會上傳。</p>
+  </header>
+
+  <section class="card settings" aria-label="設定">
+    <div>
+      <span class="label" id="dpiLabel">圖片解析度（DPI）</span>
+      <div class="dpi-row">
+        <input id="dpi" type="number" min="50" max="2400" step="1" value="300" aria-labelledby="dpiLabel">
+        <span>DPI</span>
+        <span class="presets" role="group" aria-label="常用解析度">
+          <button class="chip" data-dpi="150">150</button>
+          <button class="chip" data-dpi="200">200</button>
+          <button class="chip" data-dpi="300">300</button>
+          <button class="chip" data-dpi="600">600</button>
+        </span>
+      </div>
+    </div>
+    <div>
+      <span class="label">圖片調整方式</span>
+      <div class="modes" role="radiogroup">
+        <label><input type="radio" name="mode" value="up" checked> 低於目標才放大 <small>（建議）</small></label>
+        <label><input type="radio" name="mode" value="exact"> 全部調整成目標 <small>（過高的會縮小）</small></label>
+        <label><input type="radio" name="mode" value="off"> 不調整圖片</label>
+      </div>
+    </div>
+    <p class="hint full">DPI 是以 PDF 的實際印刷尺寸計算。文字外框和向量圖形沒有解析度的問題，DPI 只影響檔案裡的點陣圖片。把圖片放大能符合印刷廠的解析度要求，但原本模糊的圖片不會因此變清楚。</p>
+  </section>
+
+  <section id="drop" class="drop" tabindex="0" role="button" aria-label="選擇或拖入 PDF 檔">
+    <strong>把 PDF 或 .ai 檔拖到這裡</strong>
+    <span>或點這裡選檔（可以一次選多個）</span>
+    <input id="file" type="file" accept=".pdf,.ai,application/pdf" multiple hidden>
+  </section>
+
+  <div class="toolbar" id="toolbar" hidden>
+    <h2>轉換結果</h2>
+    <div class="actions" style="margin:0">
+      <button class="btn" id="redoAll">用目前設定全部重新轉換</button>
+      <button class="btn primary" id="dlAll">全部下載 .ai</button>
+    </div>
+  </div>
+  <section class="results" id="results" aria-live="polite"></section>
+
+  <details class="card help">
+    <summary>使用說明與限制</summary>
+    <ul>
+      <li><b>能轉的字</b>：PDF 裡有內嵌的字型（Canva、Illustrator、InDesign、Word 匯出的 PDF 通常都有）。支援 TrueType、OpenType、CFF、Type 1、中日韓直排／橫排。</li>
+      <li><b>不能轉的字</b>：沒有內嵌的字型和 Type 3 字型。這些文字會保留原樣並列出來，Illustrator 開啟時仍需要那個字型。</li>
+      <li><b>.ai 檔</b>：輸出的 .ai 是「PDF 相容」格式，Illustrator 可以直接開啟編輯；文字已經是外框，沒有字型也不會跑版。</li>
+      <li><b>多頁 PDF</b>：Illustrator 開 .ai 只會開第 1 頁。要其他頁請下載 .pdf，在 Illustrator 開啟時選頁。</li>
+      <li><b>輸入 .ai 檔</b>：需要是存檔時勾選「建立 PDF 相容檔案」的 .ai。轉換時會移除 Illustrator 的私有編輯資料，讓 Illustrator 讀到轉好外框的內容。</li>
+      <li><b>圖片解析度</b>：支援 RGB／CMYK／灰階圖片（含透明）和各種 JPEG（含 CMYK、Photoshop 的 YCCK、漸進式）。CMYK 圖片放大後仍是 CMYK，不會轉成 RGB。JPEG 2000、單色點陣圖不調整，會在結果中註明。</li>
+      <li><b>加密的 PDF</b>：請先在 Acrobat 移除保護再轉換。</li>
+      <li>建議用最新版 Chrome 或 Edge 開啟這個檔案。</li>
+    </ul>
+  </details>
+  <footer>PDF 文字轉外框工具 · 單機版 · 不需要網路</footer>
+</div>
+
+<script>
+(function (global) {
+'use strict';
+/* ===================================================================
+ * OutlineCore — part 1: bytes, filters, PDF objects, parser, writer
+ * No dependencies. Works in browsers and Node 18+.
+ * =================================================================== */
+
+/* ---------------- byte helpers ---------------- */
+function latin1(b, s, e) {
+  s = s || 0; e = e === undefined ? b.length : e;
+  let out = '';
+  for (let i = s; i < e; i += 8192) out += String.fromCharCode.apply(null, b.subarray(i, Math.min(e, i + 8192)));
+  return out;
+}
+function toBytes(str) {
+  const n = str.length, b = new Uint8Array(n);
+  for (let i = 0; i < n; i++) b[i] = str.charCodeAt(i) & 255;
+  return b;
+}
+function concatBytes(chunks) {
+  let n = 0; for (const c of chunks) n += c.length;
+  const out = new Uint8Array(n); let p = 0;
+  for (const c of chunks) { out.set(c, p); p += c.length; }
+  return out;
+}
+function indexOfBytes(b, pat, from) {
+  const n = b.length, m = pat.length, f0 = pat[0];
+  for (let i = from || 0; i <= n - m; i++) {
+    if (b[i] !== f0) continue;
+    let k = 1; while (k < m && b[i + k] === pat[k]) k++;
+    if (k === m) return i;
+  }
+  return -1;
+}
+function lastIndexOfBytes(b, pat) {
+  const m = pat.length;
+  for (let i = b.length - m; i >= 0; i--) {
+    let k = 0; while (k < m && b[i + k] === pat[k]) k++;
+    if (k === m) return i;
+  }
+  return -1;
+}
+function num(v, d) { return typeof v === 'number' && isFinite(v) ? v : (d === undefined ? 0 : d); }
+function fmtNum(v, dec) {
+  if (!isFinite(v)) return '0';
+  if (Number.isInteger(v)) return String(v);
+  let s = v.toFixed(dec === undefined ? 6 : dec);
+  if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+  if (s === '-0' || s === '') s = '0';
+  return s;
+}
+// 2D affine matrices [a b c d e f], row-vector convention (PDF): p' = p × M
+function mul(a, b) {
+  return [
+    a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3],
+    a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3],
+    a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5],
+  ];
+}
+const IDENT = [1, 0, 0, 1, 0, 0];
+
+class Skip extends Error {}
+
+/* ---------------- inflate (sync, lenient) ---------------- */
+const LBASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+const LEXT = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+const DBASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+const DEXT = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+const CLORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+function huffTable(lengths, n) {
+  const count = new Uint16Array(16), offs = new Uint16Array(17), sym = new Uint16Array(n);
+  for (let i = 0; i < n; i++) count[lengths[i]]++;
+  count[0] = 0;
+  for (let l = 1; l < 16; l++) offs[l + 1] = offs[l] + count[l];
+  for (let i = 0; i < n; i++) if (lengths[i]) sym[offs[lengths[i]]++] = i;
+  return { count, sym };
+}
+let FIXED_L = null, FIXED_D = null;
+const EOD = new Error('eod');
+function inflateSync(src) {
+  let pos = 0;
+  if (src.length > 2 && (src[0] & 15) === 8 && ((src[0] << 8) | src[1]) % 31 === 0) pos = 2;
+  if (!FIXED_L) {
+    const l = new Uint8Array(288);
+    for (let i = 0; i < 144; i++) l[i] = 8;
+    for (let i = 144; i < 256; i++) l[i] = 9;
+    for (let i = 256; i < 280; i++) l[i] = 7;
+    for (let i = 280; i < 288; i++) l[i] = 8;
+    FIXED_L = huffTable(l, 288);
+    FIXED_D = huffTable(new Uint8Array(30).fill(5), 30);
+  }
+  const n = src.length;
+  let out = new Uint8Array(Math.max(4096, n * 4)), op = 0;
+  let bitbuf = 0, bitcnt = 0;
+  const need = (k) => {
+    if (op + k > out.length) {
+      let L = out.length * 2; while (L < op + k) L *= 2;
+      const o = new Uint8Array(L); o.set(out.subarray(0, op)); out = o;
+    }
+  };
+  const bits = (k) => {
+    while (bitcnt < k) { if (pos >= n) throw EOD; bitbuf |= src[pos++] << bitcnt; bitcnt += 8; }
+    const v = bitbuf & ((1 << k) - 1); bitbuf >>>= k; bitcnt -= k; return v;
+  };
+  const decode = (h) => {
+    let code = 0, first = 0, index = 0;
+    for (let len = 1; len < 16; len++) {
+      code |= bits(1);
+      const c = h.count[len];
+      if (code - c < first) return h.sym[index + (code - first)];
+      index += c; first += c; first <<= 1; code <<= 1;
+    }
+    throw new Error('inflate: bad code');
+  };
+  try {
+    let last = 0;
+    while (!last) {
+      last = bits(1);
+      const type = bits(2);
+      if (type === 0) {
+        bitbuf = 0; bitcnt = 0;
+        if (pos + 4 > n) break;
+        const len = src[pos] | (src[pos + 1] << 8); pos += 4;
+        const m = Math.min(len, n - pos);
+        need(m); out.set(src.subarray(pos, pos + m), op); op += m; pos += m;
+        if (m < len) break;
+      } else if (type === 1 || type === 2) {
+        let lt, dt;
+        if (type === 1) { lt = FIXED_L; dt = FIXED_D; }
+        else {
+          const nlen = bits(5) + 257, ndist = bits(5) + 1, ncode = bits(4) + 4;
+          const cl = new Uint8Array(19);
+          for (let i = 0; i < ncode; i++) cl[CLORDER[i]] = bits(3);
+          const ch = huffTable(cl, 19);
+          const lens = new Uint8Array(nlen + ndist);
+          let i = 0;
+          while (i < nlen + ndist) {
+            const s = decode(ch);
+            if (s < 16) lens[i++] = s;
+            else {
+              let rep, val = 0;
+              if (s === 16) { if (i === 0) throw new Error('inflate: repeat'); val = lens[i - 1]; rep = 3 + bits(2); }
+              else if (s === 17) rep = 3 + bits(3);
+              else rep = 11 + bits(7);
+              while (rep-- > 0 && i < nlen + ndist) lens[i++] = val;
+            }
+          }
+          lt = huffTable(lens.subarray(0, nlen), nlen);
+          dt = huffTable(lens.subarray(nlen), ndist);
+        }
+        for (;;) {
+          const s = decode(lt);
+          if (s < 256) { need(1); out[op++] = s; }
+          else if (s === 256) break;
+          else {
+            const li = s - 257; if (li >= 29) throw new Error('inflate: length');
+            const len = LBASE[li] + bits(LEXT[li]);
+            const ds = decode(dt); if (ds >= 30) throw new Error('inflate: dist code');
+            const dist = DBASE[ds] + bits(DEXT[ds]);
+            if (dist > op) throw new Error('inflate: distance');
+            need(len);
+            for (let k = 0; k < len; k++) { out[op] = out[op - dist]; op++; }
+          }
+        }
+      } else throw new Error('inflate: block type');
+    }
+  } catch (e) { /* lenient: keep what was decoded */ }
+  return out.slice(0, op);
+}
+
+async function streamThrough(data, transform) {
+  const rs = new Blob([data]).stream().pipeThrough(transform);
+  return new Uint8Array(await new Response(rs).arrayBuffer());
+}
+async function inflateAsync(data) {
+  if (typeof DecompressionStream === 'undefined') return inflateSync(data);
+  try { return await streamThrough(data, new DecompressionStream('deflate')); }
+  catch (e) { return inflateSync(data); }
+}
+async function deflateAsync(data) {
+  if (typeof CompressionStream === 'undefined') throw new Error('此瀏覽器不支援壓縮（請使用新版 Chrome / Edge）');
+  return streamThrough(data, new CompressionStream('deflate'));
+}
+
+/* ---------------- other filters ---------------- */
+function lzwDecode(data, early) {
+  const out = []; let dict = [], next = 258, width = 9, bits = 0, nb = 0, prev = null;
+  const reset = () => { dict = []; for (let i = 0; i < 256; i++) dict[i] = [i]; next = 258; width = 9; prev = null; };
+  reset();
+  for (let i = 0; i < data.length; i++) {
+    bits = (bits << 8) | data[i]; nb += 8;
+    while (nb >= width) {
+      const code = (bits >>> (nb - width)) & ((1 << width) - 1); nb -= width;
+      if (code === 256) { reset(); continue; }
+      if (code === 257) return Uint8Array.from(out);
+      let entry;
+      if (code < next && dict[code]) entry = dict[code];
+      else if (prev) entry = prev.concat([prev[0]]);
+      else continue;
+      for (const v of entry) out.push(v);
+      if (prev) { dict[next++] = prev.concat([entry[0]]); }
+      prev = entry;
+      if (next + early >= (1 << width) && width < 12) width++;
+    }
+    bits &= (1 << nb) - 1;
+  }
+  return Uint8Array.from(out);
+}
+function asciiHexDecode(d) {
+  const out = []; let hi = -1;
+  for (let i = 0; i < d.length; i++) {
+    const c = d[i]; if (c === 62) break;
+    let v = -1;
+    if (c >= 48 && c <= 57) v = c - 48; else if (c >= 65 && c <= 70) v = c - 55; else if (c >= 97 && c <= 102) v = c - 87;
+    if (v < 0) continue;
+    if (hi < 0) hi = v; else { out.push(hi * 16 + v); hi = -1; }
+  }
+  if (hi >= 0) out.push(hi * 16);
+  return Uint8Array.from(out);
+}
+function ascii85Decode(d) {
+  const out = []; let grp = [];
+  let i = 0;
+  if (d[0] === 60 && d[1] === 126) i = 2;
+  for (; i < d.length; i++) {
+    const c = d[i];
+    if (c === 126) break;
+    if (c === 122 && grp.length === 0) { out.push(0, 0, 0, 0); continue; }
+    if (c < 33 || c > 117) continue;
+    grp.push(c - 33);
+    if (grp.length === 5) {
+      let v = 0; for (const g of grp) v = v * 85 + g;
+      out.push((v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255); grp = [];
+    }
+  }
+  if (grp.length > 1) {
+    const n = grp.length; while (grp.length < 5) grp.push(84);
+    let v = 0; for (const g of grp) v = v * 85 + g;
+    const bytes = [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+    for (let k = 0; k < n - 1; k++) out.push(bytes[k]);
+  }
+  return Uint8Array.from(out);
+}
+function runLengthDecode(d) {
+  const out = [];
+  for (let i = 0; i < d.length;) {
+    const n = d[i++];
+    if (n === 128) break;
+    if (n < 128) { for (let k = 0; k <= n && i < d.length; k++) out.push(d[i++]); }
+    else { const v = d[i++]; for (let k = 0; k < 257 - n; k++) out.push(v); }
+  }
+  return Uint8Array.from(out);
+}
+function applyPredictor(data, p, doc) {
+  if (!(p instanceof PDFDict)) return data;
+  const g = (k, d) => num(doc ? doc.resolve(p.get(k)) : p.get(k), d);
+  const pred = g('Predictor', 1);
+  if (pred < 2) return data;
+  const colors = g('Colors', 1), bpc = g('BitsPerComponent', 8), cols = g('Columns', 1);
+  const bpp = Math.max(1, Math.ceil(colors * bpc / 8));
+  const rowLen = Math.ceil(colors * bpc * cols / 8);
+  if (pred === 2) {
+    if (bpc !== 8) return data;
+    const out = data.slice();
+    for (let r = 0; r + rowLen <= out.length; r += rowLen)
+      for (let i = bpp; i < rowLen; i++) out[r + i] = (out[r + i] + out[r + i - bpp]) & 255;
+    return out;
+  }
+  const rows = Math.floor(data.length / (rowLen + 1));
+  const out = new Uint8Array(rows * rowLen);
+  let prev = new Uint8Array(rowLen);
+  for (let r = 0; r < rows; r++) {
+    const t = data[r * (rowLen + 1)];
+    const src = data.subarray(r * (rowLen + 1) + 1, (r + 1) * (rowLen + 1));
+    const cur = out.subarray(r * rowLen, (r + 1) * rowLen);
+    for (let i = 0; i < rowLen; i++) {
+      const a = i >= bpp ? cur[i - bpp] : 0, b = prev[i], c = i >= bpp ? prev[i - bpp] : 0;
+      let v = src[i];
+      switch (t) {
+        case 1: v += a; break;
+        case 2: v += b; break;
+        case 3: v += (a + b) >> 1; break;
+        case 4: { const pp = a + b - c, pa = Math.abs(pp - a), pb = Math.abs(pp - b), pc = Math.abs(pp - c); v += (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c); break; }
+        default: break;
+      }
+      cur[i] = v & 255;
+    }
+    prev = cur;
+  }
+  return out;
+}
+const IMAGE_FILTERS = new Set(['DCTDecode', 'DCT', 'JPXDecode', 'JBIG2Decode', 'CCITTFaxDecode', 'CCF']);
+function applyFilterSync(name, data, parms, doc) {
+  switch (name) {
+    case 'FlateDecode': case 'Fl': return applyPredictor(inflateSync(data), parms, doc);
+    case 'LZWDecode': case 'LZW': {
+      const early = parms instanceof PDFDict ? num(parms.get('EarlyChange'), 1) : 1;
+      return applyPredictor(lzwDecode(data, early), parms, doc);
+    }
+    case 'ASCIIHexDecode': case 'AHx': return asciiHexDecode(data);
+    case 'ASCII85Decode': case 'A85': return ascii85Decode(data);
+    case 'RunLengthDecode': case 'RL': return runLengthDecode(data);
+    case 'Crypt': return data;
+    default: throw new Skip('不支援的壓縮格式 ' + name);
+  }
+}
+
+/* ---------------- PDF object model ---------------- */
+class PDFName { constructor(n) { this.name = n; } }
+const NAME_CACHE = new Map();
+function N(n) { let v = NAME_CACHE.get(n); if (!v) { v = new PDFName(n); NAME_CACHE.set(n, v); } return v; }
+function isName(x, n) { return x instanceof PDFName && (n === undefined || x.name === n); }
+class PDFRef { constructor(num, gen) { this.num = num; this.gen = gen; } }
+class PDFString { constructor(bytes) { this.bytes = bytes; } }
+class PDFDict {
+  constructor() { this.map = new Map(); }
+  get(k) { return this.map.get(k); }
+  set(k, v) { this.map.set(k, v); }
+  has(k) { return this.map.has(k); }
+  delete(k) { this.map.delete(k); }
+}
+class PDFStream {
+  constructor(dict, raw) { this.dict = dict; this.raw = raw; this.newData = null; this.newEncoded = null; this._decoded = null; }
+}
+class PDFCmd { constructor(c) { this.cmd = c; } }
+
+/* ---------------- lexer ---------------- */
+const WS = new Uint8Array(256); for (const c of [0, 9, 10, 12, 13, 32]) WS[c] = 1;
+const DL = new Uint8Array(256); for (const c of '()<>[]{}/%') DL[c.charCodeAt(0)] = 1;
+const isHex = (c) => (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102);
+const hexVal = (c) => (c <= 57 ? c - 48 : (c | 32) - 87);
+const T_EOF = { t: 'eof' }, T_DO = { t: '<<' }, T_DC = { t: '>>' }, T_AO = { t: '[' }, T_AC = { t: ']' };
+
+function readLiteral(b, p) {
+  let depth = 0; const out = []; p++;
+  const n = b.length;
+  while (p < n) {
+    const c = b[p];
+    if (c === 92) {
+      const e = b[p + 1];
+      switch (e) {
+        case 110: out.push(10); p += 2; break;
+        case 114: out.push(13); p += 2; break;
+        case 116: out.push(9); p += 2; break;
+        case 98: out.push(8); p += 2; break;
+        case 102: out.push(12); p += 2; break;
+        case 40: case 41: case 92: out.push(e); p += 2; break;
+        case 13: p += b[p + 2] === 10 ? 3 : 2; break;
+        case 10: p += 2; break;
+        default:
+          if (e >= 48 && e <= 55) {
+            let v = 0, q = p + 1;
+            while (q < p + 4 && q < n && b[q] >= 48 && b[q] <= 55) { v = v * 8 + b[q] - 48; q++; }
+            out.push(v & 255); p = q;
+          } else if (e === undefined) { p++; }
+          else { out.push(e); p += 2; }
+      }
+    } else if (c === 40) { depth++; out.push(c); p++; }
+    else if (c === 41) { if (depth === 0) return { bytes: Uint8Array.from(out), end: p + 1 }; depth--; out.push(c); p++; }
+    else { out.push(c); p++; }
+  }
+  return { bytes: Uint8Array.from(out), end: n };
+}
+
+class Lexer {
+  constructor(b, pos) { this.b = b; this.pos = pos || 0; }
+  skip() {
+    const b = this.b, n = b.length; let p = this.pos;
+    while (p < n) {
+      const c = b[p];
+      if (WS[c]) p++;
+      else if (c === 37) { while (p < n && b[p] !== 10 && b[p] !== 13) p++; }
+      else break;
+    }
+    this.pos = p;
+  }
+  next() {
+    this.skip();
+    const b = this.b, n = b.length, p = this.pos;
+    if (p >= n) return T_EOF;
+    const c = b[p];
+    if (c === 47) {
+      let q = p + 1, s = '';
+      while (q < n && !WS[b[q]] && !DL[b[q]]) {
+        if (b[q] === 35 && q + 2 < n && isHex(b[q + 1]) && isHex(b[q + 2])) { s += String.fromCharCode(hexVal(b[q + 1]) * 16 + hexVal(b[q + 2])); q += 3; }
+        else s += String.fromCharCode(b[q++]);
+      }
+      this.pos = q; return { t: 'name', v: s };
+    }
+    if (c === 40) { const r = readLiteral(b, p); this.pos = r.end; return { t: 'str', v: r.bytes }; }
+    if (c === 60) {
+      if (b[p + 1] === 60) { this.pos = p + 2; return T_DO; }
+      let q = p + 1, hi = -1; const arr = [];
+      while (q < n && b[q] !== 62) {
+        const d = b[q++];
+        if (isHex(d)) { if (hi < 0) hi = hexVal(d); else { arr.push(hi * 16 + hexVal(d)); hi = -1; } }
+      }
+      if (hi >= 0) arr.push(hi * 16);
+      this.pos = q + 1; return { t: 'str', v: Uint8Array.from(arr), hex: true };
+    }
+    if (c === 62) { if (b[p + 1] === 62) { this.pos = p + 2; return T_DC; } this.pos = p + 1; return { t: 'kw', v: '>' }; }
+    if (c === 91) { this.pos = p + 1; return T_AO; }
+    if (c === 93) { this.pos = p + 1; return T_AC; }
+    if (c === 123 || c === 125 || c === 41) { this.pos = p + 1; return { t: 'kw', v: String.fromCharCode(c) }; }
+    let q = p; while (q < n && !WS[b[q]] && !DL[b[q]]) q++;
+    const s = String.fromCharCode.apply(null, b.subarray(p, q)); this.pos = q;
+    if ((c >= 48 && c <= 57) || c === 43 || c === 45 || c === 46) {
+      const v = parseFloat(s.length > 1 && (s[1] === '-' || s[1] === '+') ? s.slice(1) : s);
+      if (!isNaN(v)) return { t: 'num', v, int: /^[+-]?\d+$/.test(s) };
+    }
+    return { t: 'kw', v: s };
+  }
+}
+
+function parseValue(tok, lx, doc, content) {
+  switch (tok.t) {
+    case 'num':
+      if (!content && tok.int && tok.v >= 0) {
+        const save = lx.pos; const t2 = lx.next();
+        if (t2.t === 'num' && t2.int && t2.v >= 0) {
+          const t3 = lx.next();
+          if (t3.t === 'kw' && t3.v === 'R') return new PDFRef(tok.v, t2.v);
+        }
+        lx.pos = save;
+      }
+      return tok.v;
+    case 'name': return N(tok.v);
+    case 'str': return new PDFString(tok.v);
+    case '[': {
+      const a = [];
+      for (;;) {
+        const t = lx.next();
+        if (t.t === ']' || t.t === 'eof') break;
+        if (t.t === '>>') continue;
+        if (!content && t.t === 'kw' && (t.v === 'endobj' || t.v === 'stream')) { lx.pos -= t.v.length; break; }
+        a.push(parseValue(t, lx, doc, content));
+      }
+      return a;
+    }
+    case '<<': {
+      const d = new PDFDict();
+      for (;;) {
+        const t = lx.next();
+        if (t.t === '>>' || t.t === 'eof') break;
+        if (t.t !== 'name') {
+          if (!content && t.t === 'kw' && (t.v === 'endobj' || t.v === 'stream')) { lx.pos -= t.v.length; break; }
+          continue;
+        }
+        const vt = lx.next();
+        if (vt.t === '>>') { d.set(t.v, null); break; }
+        d.set(t.v, parseValue(vt, lx, doc, content));
+      }
+      if (!content) {
+        const save = lx.pos; const t = lx.next();
+        if (t.t === 'kw' && t.v === 'stream') return readStream(d, lx, doc);
+        lx.pos = save;
+      }
+      return d;
+    }
+    case 'kw':
+      if (tok.v === 'null') return null;
+      if (tok.v === 'true') return true;
+      if (tok.v === 'false') return false;
+      return new PDFCmd(tok.v);
+    case 'eof': return undefined;
+    default: return new PDFCmd(tok.t);
+  }
+}
+
+const B_ENDSTREAM = toBytes('endstream');
+function readStream(dict, lx, doc) {
+  const b = lx.b; let p = lx.pos;
+  if (b[p] === 13 && b[p + 1] === 10) p += 2;
+  else if (b[p] === 10 || b[p] === 13) p++;
+  else if (b[p] === 32 || b[p] === 9) { p++; if (b[p] === 13 && b[p + 1] === 10) p += 2; else if (b[p] === 10) p++; }
+  let len = dict.get('Length');
+  if (len instanceof PDFRef && doc) len = doc.get(len.num);
+  let end = -1;
+  if (typeof len === 'number' && len >= 0 && p + len <= b.length) {
+    let q = p + len; while (q < b.length && WS[b[q]]) q++;
+    let ok = true; for (let k = 0; k < 9; k++) if (b[q + k] !== B_ENDSTREAM[k]) { ok = false; break; }
+    if (ok) { end = p + len; lx.pos = q + 9; }
+  }
+  if (end < 0) {
+    const k = indexOfBytes(b, B_ENDSTREAM, p);
+    end = k < 0 ? b.length : k;
+    lx.pos = k < 0 ? b.length : k + 9;
+    if (end > p && b[end - 1] === 10) end--;
+    if (end > p && b[end - 1] === 13) end--;
+  }
+  return new PDFStream(dict, b.subarray(p, end));
+}
+
+/* ---------------- document ---------------- */
+class PDFDoc {
+  constructor(bytes) {
+    this.b = bytes;
+    this.xref = new Map(); this.cache = new Map(); this.stmCache = new Map();
+    this.trailer = null; this.scanIdx = null; this.rebuilt = false;
+    if (indexOfBytes(bytes.subarray(0, Math.min(bytes.length, 2048)), toBytes('%PDF-'), 0) < 0)
+      throw new Error('這不是 PDF 檔（或是沒有 PDF 相容內容的 .ai 檔）');
+    try { this.readXrefChain(); } catch (e) { this.trailer = null; }
+    let ok = false;
+    try { ok = this.trailer && this.resolve(this.trailer.get('Root')) instanceof PDFDict; } catch (e) { ok = false; }
+    if (!ok) this.rebuild();
+    this.catalog = this.resolve(this.trailer.get('Root'));
+    if (!(this.catalog instanceof PDFDict)) throw new Error('PDF 結構損壞，找不到文件目錄');
+    this.maxNum = 0;
+    for (const k of this.xref.keys()) if (k > this.maxNum) this.maxNum = k;
+  }
+  readXrefChain() {
+    const b = this.b;
+    const k = lastIndexOfBytes(b, toBytes('startxref'));
+    if (k < 0) throw new Error('no startxref');
+    const lx = new Lexer(b, k + 9); const t = lx.next();
+    if (t.t !== 'num') throw new Error('bad startxref');
+    let off = t.v; const seen = new Set();
+    while (off !== null && !seen.has(off) && off >= 0 && off < b.length) {
+      seen.add(off);
+      const lx2 = new Lexer(b, off); const t1 = lx2.next();
+      let tr;
+      if (t1.t === 'kw' && t1.v === 'xref') {
+        tr = this.readXrefTable(lx2);
+        const xs = tr.get('XRefStm');
+        if (typeof xs === 'number') { try { this.readXrefStream(xs); } catch (e) { /* ignore */ } }
+      } else if (t1.t === 'num') tr = this.readXrefStream(off);
+      else throw new Error('bad xref');
+      if (!this.trailer) this.trailer = tr;
+      else for (const [kk, v] of tr.map) if (!this.trailer.has(kk)) this.trailer.set(kk, v);
+      const prev = tr.get('Prev'); off = typeof prev === 'number' ? prev : null;
+    }
+    if (!this.trailer) throw new Error('no trailer');
+  }
+  readXrefTable(lx) {
+    for (;;) {
+      const t = lx.next();
+      if (t.t === 'kw' && t.v === 'trailer') break;
+      if (t.t !== 'num') throw new Error('bad xref table');
+      const start = t.v, cnt = lx.next().v;
+      for (let i = 0; i < cnt; i++) {
+        const o = lx.next(), g = lx.next(), ty = lx.next();
+        if (o.t !== 'num' || g.t !== 'num') throw new Error('bad xref entry');
+        const nn = start + i;
+        if (this.xref.has(nn)) continue;
+        if (ty.t === 'kw' && ty.v === 'n') this.xref.set(nn, { t: 1, off: o.v, gen: g.v });
+        else this.xref.set(nn, { t: 0 });
+      }
+    }
+    const tr = parseValue(lx.next(), lx, this, false);
+    if (!(tr instanceof PDFDict)) throw new Error('bad trailer');
+    return tr;
+  }
+  readXrefStream(off) {
+    const lx = new Lexer(this.b, off); lx.next(); lx.next();
+    const k = lx.next(); if (k.t !== 'kw' || k.v !== 'obj') throw new Error('bad xref stream');
+    const st = parseValue(lx.next(), lx, this, false);
+    if (!(st instanceof PDFStream)) throw new Error('bad xref stream');
+    const d = st.dict; const data = this.decode(st);
+    const W = (d.get('W') || []).map((x) => num(x));
+    const size = num(d.get('Size'));
+    const idx = d.get('Index') || [0, size];
+    const rd = (p, w) => { let v = 0; for (let i = 0; i < w; i++) v = v * 256 + data[p + i]; return v; };
+    const rec = W[0] + W[1] + W[2]; let p = 0;
+    for (let i = 0; i + 1 < idx.length; i += 2) {
+      const start = num(idx[i]), cnt = num(idx[i + 1]);
+      for (let j = 0; j < cnt && p + rec <= data.length; j++) {
+        const f1 = W[0] ? rd(p, W[0]) : 1; p += W[0];
+        const f2 = rd(p, W[1]); p += W[1];
+        const f3 = W[2] ? rd(p, W[2]) : 0; p += W[2];
+        const nn = start + j;
+        if (this.xref.has(nn)) continue;
+        if (f1 === 0) this.xref.set(nn, { t: 0 });
+        else if (f1 === 1) this.xref.set(nn, { t: 1, off: f2, gen: f3 });
+        else if (f1 === 2) this.xref.set(nn, { t: 2, stm: f2, idx: f3 });
+      }
+    }
+    return d;
+  }
+  buildScanIndex() {
+    if (this.scanIdx) return;
+    this.scanIdx = new Map();
+    const s = latin1(this.b);
+    const re = /(\d+)[ \t\r\n\f\0]+(\d+)[ \t\r\n\f\0]+obj\b/g; let m;
+    while ((m = re.exec(s))) this.scanIdx.set(+m[1], m.index);
+    this._scanStr = s;
+  }
+  rebuild() {
+    this.rebuilt = true;
+    this.buildScanIndex();
+    this.xref = new Map(); this.cache = new Map(); this.stmCache = new Map();
+    for (const [nn, off] of this.scanIdx) this.xref.set(nn, { t: 1, off, gen: 0 });
+    let trailer = null, catalogRef = null;
+    const s = this._scanStr;
+    const tre = /trailer[\s\0]*<</g; let m;
+    while ((m = tre.exec(s))) {
+      try {
+        const lx = new Lexer(this.b, m.index + 7);
+        const d = parseValue(lx.next(), lx, this, false);
+        if (d instanceof PDFDict && d.get('Root')) trailer = d;
+      } catch (e) { /* ignore */ }
+    }
+    for (const nn of [...this.xref.keys()]) {
+      let o; try { o = this.get(nn); } catch (e) { continue; }
+      if (o instanceof PDFStream) {
+        const ty = o.dict.get('Type');
+        if (isName(ty, 'ObjStm')) { try { this.indexObjStm(nn); } catch (e) { /* ignore */ } }
+        else if (isName(ty, 'XRef') && o.dict.get('Root') && !trailer) trailer = o.dict;
+      } else if (o instanceof PDFDict && isName(o.get('Type'), 'Catalog')) catalogRef = new PDFRef(nn, 0);
+    }
+    if (!catalogRef) {
+      for (const [nn, e] of this.xref) {
+        if (e.t !== 2) continue;
+        const o = this.get(nn);
+        if (o instanceof PDFDict && isName(o.get('Type'), 'Catalog')) { catalogRef = new PDFRef(nn, 0); break; }
+      }
+    }
+    if (!trailer) trailer = new PDFDict();
+    let rootOk = false;
+    try { rootOk = this.resolve(trailer.get('Root')) instanceof PDFDict; } catch (e) { rootOk = false; }
+    if (!rootOk && catalogRef) trailer.set('Root', catalogRef);
+    this.trailer = trailer;
+  }
+  indexObjStm(nn) {
+    const info = this.loadObjStm(nn);
+    if (!info) return;
+    info.offs.forEach(([objNum], i) => { if (!this.xref.has(objNum)) this.xref.set(objNum, { t: 2, stm: nn, idx: i }); });
+  }
+  loadObjStm(nn) {
+    let info = this.stmCache.get(nn);
+    if (info) return info;
+    const st = this.get(nn);
+    if (!(st instanceof PDFStream)) return null;
+    const data = this.decode(st);
+    const n = num(st.dict.get('N')), first = num(st.dict.get('First'));
+    const lx = new Lexer(data, 0); const offs = [];
+    for (let i = 0; i < n; i++) { const a = lx.next(), o = lx.next(); if (a.t !== 'num' || o.t !== 'num') break; offs.push([a.v, o.v]); }
+    info = { data, first, offs };
+    this.stmCache.set(nn, info);
+    return info;
+  }
+  parseAt(nn, off) {
+    const lx = new Lexer(this.b, off);
+    const a = lx.next(); lx.next(); const k = lx.next();
+    if (a.t !== 'num' || a.v !== nn || k.t !== 'kw' || k.v !== 'obj') return undefined;
+    return parseValue(lx.next(), lx, this, false);
+  }
+  get(nn) {
+    if (this.cache.has(nn)) return this.cache.get(nn);
+    this.cache.set(nn, null);
+    let obj;
+    const e = this.xref.get(nn);
+    try {
+      if (e && e.t === 1) obj = this.parseAt(nn, e.off);
+      else if (e && e.t === 2) {
+        const info = this.loadObjStm(e.stm);
+        if (info) {
+          let ent = info.offs[e.idx];
+          if (!ent || ent[0] !== nn) ent = info.offs.find((x) => x[0] === nn);
+          if (ent) { const lx = new Lexer(info.data, info.first + ent[1]); obj = parseValue(lx.next(), lx, this, false); }
+        }
+      }
+    } catch (err) { obj = undefined; }
+    if (obj === undefined && (!e || e.t === 1)) {
+      this.buildScanIndex();
+      const off = this.scanIdx.get(nn);
+      if (off !== undefined) { try { obj = this.parseAt(nn, off); } catch (err) { obj = undefined; } }
+    }
+    if (obj === undefined || obj instanceof PDFCmd) obj = null;
+    this.cache.set(nn, obj);
+    return obj;
+  }
+  resolve(x) { let n = 0; while (x instanceof PDFRef && n++ < 32) x = this.get(x.num); return x; }
+  addObject(obj) { const nn = ++this.maxNum; this.cache.set(nn, obj); this.xref.set(nn, { t: 9 }); return new PDFRef(nn, 0); }
+  filterList(dict) {
+    const f = this.resolve(dict.get('Filter'));
+    const p = this.resolve(dict.get('DecodeParms') !== undefined ? dict.get('DecodeParms') : dict.get('DP'));
+    const fl = f == null ? [] : Array.isArray(f) ? f.map((x) => this.resolve(x)) : [f];
+    const pl = Array.isArray(p) ? p.map((x) => this.resolve(x)) : [p];
+    return { filters: fl.map((x) => (x instanceof PDFName ? x.name : '')), parms: fl.map((_, i) => pl[i] || null) };
+  }
+  decode(st) {
+    if (st._decoded) return st._decoded;
+    const { filters, parms } = this.filterList(st.dict);
+    let data = st.raw;
+    for (let i = 0; i < filters.length; i++) data = applyFilterSync(filters[i], data, parms[i], this);
+    st._decoded = data;
+    return data;
+  }
+  async decodeAsync(st) {
+    if (st._decoded) return st._decoded;
+    const { filters, parms } = this.filterList(st.dict);
+    let data = st.raw;
+    for (let i = 0; i < filters.length; i++) {
+      if (filters[i] === 'FlateDecode' || filters[i] === 'Fl') data = applyPredictor(await inflateAsync(data), parms[i], this);
+      else data = applyFilterSync(filters[i], data, parms[i], this);
+    }
+    st._decoded = data;
+    return data;
+  }
+  getPages() {
+    const pages = []; const seen = new Set();
+    const walk = (ref, inh, depth) => {
+      const node = this.resolve(ref);
+      if (!(node instanceof PDFDict) || depth > 64) return;
+      if (seen.has(node)) return; seen.add(node);
+      const inh2 = Object.assign({}, inh);
+      for (const k of ['Resources', 'MediaBox', 'CropBox', 'Rotate']) if (node.has(k)) inh2[k] = node.get(k);
+      const kids = this.resolve(node.get('Kids'));
+      if (Array.isArray(kids) && !isName(node.get('Type'), 'Page')) { for (const k of kids) walk(k, inh2, depth + 1); }
+      else pages.push({ dict: node, ref, inh: inh2 });
+    };
+    walk(this.catalog.get('Pages'), {}, 0);
+    return pages;
+  }
+}
+
+/* ---------------- writer ---------------- */
+function nameToPDF(n) {
+  let s = '/';
+  for (let i = 0; i < n.length; i++) {
+    const c = n.charCodeAt(i);
+    if (c < 33 || c > 126 || c === 35 || DL[c]) s += '#' + (c < 16 ? '0' : '') + c.toString(16).toUpperCase();
+    else s += n[i];
+  }
+  return s;
+}
+function stringToPDF(bytes) {
+  let printable = true;
+  for (let i = 0; i < bytes.length; i++) { const c = bytes[i]; if (c < 32 || c > 126) { printable = false; break; } }
+  if (printable) {
+    let s = '(';
+    for (let i = 0; i < bytes.length; i++) { const c = bytes[i]; if (c === 40 || c === 41 || c === 92) s += '\\'; s += String.fromCharCode(c); }
+    return s + ')';
+  }
+  let s = '<';
+  for (let i = 0; i < bytes.length; i++) s += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+  return s + '>';
+}
+function serialize(v, refMap, depth) {
+  if (depth > 200) return 'null';
+  if (v === null || v === undefined) return 'null';
+  if (v === true) return 'true';
+  if (v === false) return 'false';
+  if (typeof v === 'number') return fmtNum(v, 6);
+  if (v instanceof PDFName) return nameToPDF(v.name);
+  if (v instanceof PDFString) return stringToPDF(v.bytes);
+  if (v instanceof PDFRef) { const n = refMap.get(v.num); return n ? n + ' 0 R' : 'null'; }
+  if (Array.isArray(v)) return '[' + v.map((x) => serialize(x, refMap, depth + 1)).join(' ') + ']';
+  if (v instanceof PDFDict) {
+    let s = '<<';
+    for (const [k, x] of v.map) s += nameToPDF(k) + ' ' + serialize(x, refMap, depth + 1) + '\n';
+    return s + '>>';
+  }
+  if (v instanceof PDFCmd) return 'null';
+  return 'null';
+}
+
+async function writePDF(doc, progress) {
+  const refMap = new Map(); const order = [];
+  const stack = [];
+  const push = (v) => { if (v !== null && typeof v === 'object') stack.push(v); };
+  const visitRef = (ref) => {
+    if (refMap.has(ref.num)) return;
+    const obj = doc.get(ref.num);
+    if (obj === null || obj === undefined) { refMap.set(ref.num, 0); return; }
+    refMap.set(ref.num, order.length + 1); order.push(ref.num); push(obj);
+  };
+  const root = doc.trailer.get('Root'), info = doc.trailer.get('Info');
+  for (const r of [root, info]) if (r instanceof PDFRef) visitRef(r); else push(r);
+  while (stack.length) {
+    const v = stack.pop();
+    if (v instanceof PDFRef) visitRef(v);
+    else if (Array.isArray(v)) { for (const x of v) push(x); }
+    else if (v instanceof PDFDict) { for (const x of v.map.values()) push(x); }
+    else if (v instanceof PDFStream) { for (const [k, x] of v.dict.map) if (k !== 'Length') push(x); }
+  }
+  const chunks = []; const offsets = []; let pos = 0;
+  const add = (bytes) => { chunks.push(bytes); pos += bytes.length; };
+  add(toBytes('%PDF-1.7\n%\xE2\xE3\xCF\xD3\n'));
+  for (let i = 0; i < order.length; i++) {
+    const nn = order[i]; const obj = doc.get(nn);
+    offsets.push(pos);
+    const head = (i + 1) + ' 0 obj\n';
+    if (obj instanceof PDFStream) {
+      let data; const d = new PDFDict();
+      for (const [k, x] of obj.dict.map) d.set(k, x);
+      if (obj.newEncoded) data = obj.newEncoded;
+      else if (obj.newData) {
+        if (progress && obj.newData.length > 2e6) await progress('壓縮資料…');
+        data = await deflateAsync(obj.newData);
+        d.set('Filter', N('FlateDecode')); d.delete('DecodeParms'); d.delete('DP'); d.delete('DL');
+      } else data = obj.raw;
+      d.set('Length', data.length);
+      add(toBytes(head + serialize(d, refMap, 0) + '\nstream\n'));
+      add(data);
+      add(toBytes('\nendstream\nendobj\n'));
+    } else {
+      add(toBytes(head + serialize(obj, refMap, 0) + '\nendobj\n'));
+    }
+  }
+  const xrefPos = pos;
+  let x = 'xref\n0 ' + (order.length + 1) + '\n0000000000 65535 f \n';
+  for (const o of offsets) x += String(o).padStart(10, '0') + ' 00000 n \n';
+  const tr = new PDFDict();
+  tr.set('Size', order.length + 1);
+  tr.set('Root', root);
+  if (info instanceof PDFRef && refMap.get(info.num)) tr.set('Info', info);
+  const id = doc.trailer.get('ID');
+  if (Array.isArray(id) && id.length === 2) tr.set('ID', id);
+  x += 'trailer\n' + serialize(tr, refMap, 0) + '\nstartxref\n' + xrefPos + '\n%%EOF\n';
+  add(toBytes(x));
+  return concatBytes(chunks);
+}
+
+/* ---------------- content stream tokenizer ---------------- */
+function inlineImageEnd(b, lx) {
+  const dict = new Map();
+  for (;;) {
+    const t = lx.next();
+    if (t.t === 'eof') return b.length;
+    if (t.t === 'kw' && t.v === 'ID') break;
+    if (t.t === 'name') { const vt = lx.next(); dict.set(t.v, parseValue(vt, lx, null, true)); }
+  }
+  const p = lx.pos + 1;
+  const g = (a, b2) => (dict.has(a) ? dict.get(a) : dict.get(b2));
+  const filt = g('F', 'Filter');
+  const W = num(g('W', 'Width')), H = num(g('H', 'Height'));
+  if ((filt === undefined || filt === null || (Array.isArray(filt) && !filt.length)) && W && H) {
+    const im = g('IM', 'ImageMask') === true;
+    const bpc = im ? 1 : num(g('BPC', 'BitsPerComponent'), 8);
+    let comps = 1; const cs = g('CS', 'ColorSpace');
+    if (isName(cs)) { if (/^(RGB|DeviceRGB|CalRGB)$/.test(cs.name)) comps = 3; else if (/^(CMYK|DeviceCMYK)$/.test(cs.name)) comps = 4; }
+    const len = H * Math.ceil(W * comps * bpc / 8);
+    let q = p + len; while (q < b.length && WS[b[q]]) q++;
+    if (b[q] === 69 && b[q + 1] === 73) return q + 2;
+  }
+  for (let q = p; q < b.length - 1; q++) {
+    if (b[q] === 69 && b[q + 1] === 73 && WS[b[q - 1]] && (q + 2 >= b.length || WS[b[q + 2]] || DL[b[q + 2]])) return q + 2;
+  }
+  return b.length;
+}
+function parseContentOps(b) {
+  const lx = new Lexer(b, 0); const ops = []; let args = []; let start = -1;
+  for (;;) {
+    lx.skip(); const p0 = lx.pos; const t = lx.next();
+    if (t.t === 'eof') break;
+    if (start < 0) start = p0;
+    if (t.t === 'kw') {
+      if (t.v === 'true' || t.v === 'false' || t.v === 'null') { args.push(t.v === 'null' ? null : t.v === 'true'); continue; }
+      if (t.v === 'BI') { const end = inlineImageEnd(b, lx); ops.push({ op: 'BI', args: [], s: start, e: end }); lx.pos = end; args = []; start = -1; continue; }
+      ops.push({ op: t.v, args, s: start, e: lx.pos }); args = []; start = -1; continue;
+    }
+    args.push(parseValue(t, lx, null, true));
+  }
+  if (start >= 0) ops.push({ op: '', args, s: start, e: b.length });
+  return ops;
+}
+
+/* ===================================================================
+ * OutlineCore — part 2: encodings, font programs, PDF font objects
+ * =================================================================== */
+
+/* ---------------- glyph-name tables ---------------- */
+const ASCII_NAMES = ('space exclam quotedbl numbersign dollar percent ampersand quotesingle parenleft parenright asterisk plus comma hyphen period slash ' +
+  'zero one two three four five six seven eight nine colon semicolon less equal greater question at ' +
+  'A B C D E F G H I J K L M N O P Q R S T U V W X Y Z bracketleft backslash bracketright asciicircum underscore grave ' +
+  'a b c d e f g h i j k l m n o p q r s t u v w x y z braceleft bar braceright asciitilde').split(' ');
+const LATIN1_NAMES = ('space exclamdown cent sterling currency yen brokenbar section dieresis copyright ordfeminine guillemotleft logicalnot hyphen registered macron ' +
+  'degree plusminus twosuperior threesuperior acute mu paragraph periodcentered cedilla onesuperior ordmasculine guillemotright onequarter onehalf threequarters questiondown ' +
+  'Agrave Aacute Acircumflex Atilde Adieresis Aring AE Ccedilla Egrave Eacute Ecircumflex Edieresis Igrave Iacute Icircumflex Idieresis ' +
+  'Eth Ntilde Ograve Oacute Ocircumflex Otilde Odieresis multiply Oslash Ugrave Uacute Ucircumflex Udieresis Yacute Thorn germandbls ' +
+  'agrave aacute acircumflex atilde adieresis aring ae ccedilla egrave eacute ecircumflex edieresis igrave iacute icircumflex idieresis ' +
+  'eth ntilde ograve oacute ocircumflex otilde odieresis divide oslash ugrave uacute ucircumflex udieresis yacute thorn ydieresis').split(' ');
+const WIN_80 = ('Euro bullet quotesinglbase florin quotedblbase ellipsis dagger daggerdbl circumflex perthousand Scaron guilsinglleft OE bullet Zcaron bullet ' +
+  'bullet quoteleft quoteright quotedblleft quotedblright bullet endash emdash tilde trademark scaron guilsinglright oe bullet zcaron Ydieresis').split(' ');
+const WIN_80_UNI = [0x20AC, 0x2022, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x2022, 0x017D, 0x2022,
+  0x2022, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x2022, 0x017E, 0x0178];
+const MAC_GLYPHS = ('.notdef .null nonmarkingreturn ' + ASCII_NAMES.join(' ') +
+  ' Adieresis Aring Ccedilla Eacute Ntilde Odieresis Udieresis aacute agrave acircumflex adieresis atilde aring ccedilla eacute egrave ecircumflex edieresis ' +
+  'iacute igrave icircumflex idieresis ntilde oacute ograve ocircumflex odieresis otilde uacute ugrave ucircumflex udieresis dagger degree cent sterling ' +
+  'section bullet paragraph germandbls registered copyright trademark acute dieresis notequal AE Oslash infinity plusminus lessequal greaterequal yen mu ' +
+  'partialdiff summation product pi integral ordfeminine ordmasculine Omega ae oslash questiondown exclamdown logicalnot radical florin approxequal Delta ' +
+  'guillemotleft guillemotright ellipsis nonbreakingspace Agrave Atilde Otilde OE oe endash emdash quotedblleft quotedblright quoteleft quoteright divide ' +
+  'lozenge ydieresis Ydieresis fraction currency guilsinglleft guilsinglright fi fl daggerdbl periodcentered quotesinglbase quotedblbase perthousand ' +
+  'Acircumflex Ecircumflex Aacute Edieresis Egrave Iacute Icircumflex Idieresis Igrave Oacute Ocircumflex apple Ograve Uacute Ucircumflex Ugrave dotlessi ' +
+  'circumflex tilde macron breve dotaccent ring cedilla hungarumlaut ogonek caron Lslash lslash Scaron scaron Zcaron zcaron brokenbar Eth eth Yacute yacute ' +
+  'Thorn thorn minus multiply onesuperior twosuperior threesuperior onehalf onequarter threequarters franc Gbreve gbreve Idotaccent Scedilla scedilla ' +
+  'Cacute cacute Ccaron ccaron dcroat').split(' ');
+
+const STD_ENC = new Array(256).fill(null);
+const WIN_ENC = new Array(256).fill(null);
+const MAC_ENC = new Array(256).fill(null);
+for (let c = 32; c <= 126; c++) { STD_ENC[c] = WIN_ENC[c] = MAC_ENC[c] = ASCII_NAMES[c - 32]; }
+STD_ENC[39] = 'quoteright'; STD_ENC[96] = 'quoteleft';
+for (let c = 128; c < 160; c++) WIN_ENC[c] = WIN_80[c - 128];
+for (let c = 160; c < 256; c++) WIN_ENC[c] = LATIN1_NAMES[c - 160];
+WIN_ENC[173] = 'hyphen';
+for (let c = 128; c < 256; c++) MAC_ENC[c] = MAC_GLYPHS[c - 30];
+MAC_ENC[202] = 'space';
+const STD_HIGH = {
+  161: 'exclamdown', 162: 'cent', 163: 'sterling', 164: 'fraction', 165: 'yen', 166: 'florin', 167: 'section', 168: 'currency', 169: 'quotesingle',
+  170: 'quotedblleft', 171: 'guillemotleft', 172: 'guilsinglleft', 173: 'guilsinglright', 174: 'fi', 175: 'fl', 177: 'endash', 178: 'dagger',
+  179: 'daggerdbl', 180: 'periodcentered', 182: 'paragraph', 183: 'bullet', 184: 'quotesinglbase', 185: 'quotedblbase', 186: 'quotedblright',
+  187: 'guillemotright', 188: 'ellipsis', 189: 'perthousand', 191: 'questiondown', 193: 'grave', 194: 'acute', 195: 'circumflex', 196: 'tilde',
+  197: 'macron', 198: 'breve', 199: 'dotaccent', 200: 'dieresis', 202: 'ring', 203: 'cedilla', 205: 'hungarumlaut', 206: 'ogonek', 207: 'caron',
+  208: 'emdash', 225: 'AE', 227: 'ordfeminine', 232: 'Lslash', 233: 'Oslash', 234: 'OE', 235: 'ordmasculine', 241: 'ae', 245: 'dotlessi',
+  248: 'lslash', 249: 'oslash', 250: 'oe', 251: 'germandbls',
+};
+for (const k in STD_HIGH) STD_ENC[+k] = STD_HIGH[k];
+const ENCODINGS = { StandardEncoding: STD_ENC, WinAnsiEncoding: WIN_ENC, MacRomanEncoding: MAC_ENC, PDFDocEncoding: WIN_ENC, MacExpertEncoding: STD_ENC };
+
+const NAME_UNI = new Map();
+for (let c = 32; c <= 126; c++) NAME_UNI.set(ASCII_NAMES[c - 32], c);
+for (let c = 128; c < 160; c++) if (!NAME_UNI.has(WIN_80[c - 128])) NAME_UNI.set(WIN_80[c - 128], WIN_80_UNI[c - 128]);
+for (let c = 160; c < 256; c++) if (!NAME_UNI.has(LATIN1_NAMES[c - 160])) NAME_UNI.set(LATIN1_NAMES[c - 160], c);
+Object.entries({
+  quoteright: 0x2019, quoteleft: 0x2018, fi: 0xFB01, fl: 0xFB02, dotlessi: 0x131, Lslash: 0x141, lslash: 0x142, fraction: 0x2044, breve: 0x2D8,
+  dotaccent: 0x2D9, ring: 0x2DA, hungarumlaut: 0x2DD, ogonek: 0x2DB, caron: 0x2C7, minus: 0x2212, notequal: 0x2260, infinity: 0x221E,
+  lessequal: 0x2264, greaterequal: 0x2265, partialdiff: 0x2202, summation: 0x2211, product: 0x220F, pi: 0x3C0, integral: 0x222B, Omega: 0x2126,
+  radical: 0x221A, approxequal: 0x2248, Delta: 0x2206, lozenge: 0x25CA, apple: 0xF8FF, nbspace: 0xA0, nonbreakingspace: 0xA0, sfthyphen: 0xAD,
+  middot: 0xB7, Euro: 0x20AC, franc: 0x20A3, Gbreve: 0x11E, gbreve: 0x11F, Idotaccent: 0x130, Scedilla: 0x15E, scedilla: 0x15F, Cacute: 0x106,
+  cacute: 0x107, Ccaron: 0x10C, ccaron: 0x10D, dcroat: 0x111, ff: 0xFB00, ffi: 0xFB03, ffl: 0xFB04, bullet: 0x2022, space: 0x20,
+}).forEach(([k, v]) => NAME_UNI.set(k, v));
+function nameToUnicode(name) {
+  if (!name) return undefined;
+  if (NAME_UNI.has(name)) return NAME_UNI.get(name);
+  let m = /^uni([0-9A-Fa-f]{4})/.exec(name); if (m) return parseInt(m[1], 16);
+  m = /^u([0-9A-Fa-f]{4,6})$/.exec(name); if (m) return parseInt(m[1], 16);
+  return undefined;
+}
+const MAC_CODE_BY_NAME = new Map();
+for (let c = 255; c >= 32; c--) if (MAC_ENC[c]) MAC_CODE_BY_NAME.set(MAC_ENC[c], c);
+
+const CFF_STD = ('.notdef ' + ASCII_NAMES.join(' ') +
+  ' exclamdown cent sterling fraction yen florin section currency quotesingle quotedblleft guillemotleft guilsinglleft guilsinglright fi fl endash dagger ' +
+  'daggerdbl periodcentered paragraph bullet quotesinglbase quotedblbase quotedblright guillemotright ellipsis perthousand questiondown grave acute ' +
+  'circumflex tilde macron breve dotaccent dieresis ring cedilla hungarumlaut ogonek caron emdash AE ordfeminine Lslash Oslash OE ordmasculine ae ' +
+  'dotlessi lslash oslash oe germandbls onesuperior logicalnot mu trademark Eth onehalf plusminus Thorn onequarter divide brokenbar degree thorn ' +
+  'threequarters twosuperior registered minus eth multiply threesuperior copyright Aacute Acircumflex Adieresis Agrave Aring Atilde Ccedilla Eacute ' +
+  'Ecircumflex Edieresis Egrave Iacute Icircumflex Idieresis Igrave Ntilde Oacute Ocircumflex Odieresis Ograve Otilde Scaron Uacute Ucircumflex ' +
+  'Udieresis Ugrave Yacute Ydieresis Zcaron aacute acircumflex adieresis agrave aring atilde ccedilla eacute ecircumflex edieresis egrave iacute ' +
+  'icircumflex idieresis igrave ntilde oacute ocircumflex odieresis ograve otilde scaron uacute ucircumflex udieresis ugrave yacute ydieresis zcaron ' +
+  'exclamsmall Hungarumlautsmall dollaroldstyle dollarsuperior ampersandsmall Acutesmall parenleftsuperior parenrightsuperior twodotenleader ' +
+  'onedotenleader zerooldstyle oneoldstyle twooldstyle threeoldstyle fouroldstyle fiveoldstyle sixoldstyle sevenoldstyle eightoldstyle nineoldstyle ' +
+  'commasuperior threequartersemdash periodsuperior questionsmall asuperior bsuperior centsuperior dsuperior esuperior isuperior lsuperior msuperior ' +
+  'nsuperior osuperior rsuperior ssuperior tsuperior ff ffi ffl parenleftinferior parenrightinferior Circumflexsmall hyphensuperior Gravesmall ' +
+  'Asmall Bsmall Csmall Dsmall Esmall Fsmall Gsmall Hsmall Ismall Jsmall Ksmall Lsmall Msmall Nsmall Osmall Psmall Qsmall Rsmall Ssmall Tsmall ' +
+  'Usmall Vsmall Wsmall Xsmall Ysmall Zsmall colonmonetary onefitted rupiah Tildesmall exclamdownsmall centoldstyle Lslashsmall Scaronsmall ' +
+  'Zcaronsmall Dieresissmall Brevesmall Caronsmall Dotaccentsmall Macronsmall figuredash hypheninferior Ogoneksmall Ringsmall Cedillasmall ' +
+  'questiondownsmall oneeighth threeeighths fiveeighths seveneighths onethird twothirds zerosuperior foursuperior fivesuperior sixsuperior ' +
+  'sevensuperior eightsuperior ninesuperior zeroinferior oneinferior twoinferior threeinferior fourinferior fiveinferior sixinferior seveninferior ' +
+  'eightinferior nineinferior centinferior dollarinferior periodinferior commainferior Agravesmall Aacutesmall Acircumflexsmall Atildesmall ' +
+  'Adieresissmall Aringsmall AEsmall Ccedillasmall Egravesmall Eacutesmall Ecircumflexsmall Edieresissmall Igravesmall Iacutesmall ' +
+  'Icircumflexsmall Idieresissmall Ethsmall Ntildesmall Ogravesmall Oacutesmall Ocircumflexsmall Otildesmall Odieresissmall OEsmall Oslashsmall ' +
+  'Ugravesmall Uacutesmall Ucircumflexsmall Udieresissmall Yacutesmall Thornsmall Ydieresissmall 001.000 001.001 001.002 001.003 Black Bold Book ' +
+  'Light Medium Regular Roman Semibold').split(' ');
+
+/* ---------------- glyph outline helpers ---------------- */
+// commands: ['M',x,y] ['L',x,y] ['Q',cx,cy,x,y] ['C',x1,y1,x2,y2,x,y] ['Z']
+function transformCmds(cmds, a, b, c, d, e, f) {
+  return cmds.map((cm) => {
+    if (cm[0] === 'Z') return cm;
+    const o = [cm[0]];
+    for (let i = 1; i < cm.length; i += 2) { const x = cm[i], y = cm[i + 1]; o.push(a * x + c * y + e, b * x + d * y + f); }
+    return o;
+  });
+}
+function cmdsToPDF(cmds, M, dec) {
+  const p = (x, y) => fmtNum(x * M[0] + y * M[2] + M[4], dec) + ' ' + fmtNum(x * M[1] + y * M[3] + M[5], dec);
+  const out = []; let cx = 0, cy = 0;
+  for (const c of cmds) {
+    switch (c[0]) {
+      case 'M': out.push(p(c[1], c[2]) + ' m'); cx = c[1]; cy = c[2]; break;
+      case 'L': out.push(p(c[1], c[2]) + ' l'); cx = c[1]; cy = c[2]; break;
+      case 'Q': {
+        const x1 = cx + 2 / 3 * (c[1] - cx), y1 = cy + 2 / 3 * (c[2] - cy);
+        const x2 = c[3] + 2 / 3 * (c[1] - c[3]), y2 = c[4] + 2 / 3 * (c[2] - c[4]);
+        out.push(p(x1, y1) + ' ' + p(x2, y2) + ' ' + p(c[3], c[4]) + ' c'); cx = c[3]; cy = c[4]; break;
+      }
+      case 'C': out.push(p(c[1], c[2]) + ' ' + p(c[3], c[4]) + ' ' + p(c[5], c[6]) + ' c'); cx = c[5]; cy = c[6]; break;
+      case 'Z': out.push('h'); break;
+    }
+  }
+  return out.join('\n');
+}
+
+/* ---------------- TrueType ---------------- */
+function readSfnt(b) {
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  let off = 0;
+  if (dv.getUint32(0) === 0x74746366) off = dv.getUint32(12);
+  const numTables = dv.getUint16(off + 4);
+  const tables = {};
+  for (let i = 0; i < numTables; i++) {
+    const r = off + 12 + i * 16; if (r + 16 > b.length) break;
+    const tag = String.fromCharCode(b[r], b[r + 1], b[r + 2], b[r + 3]);
+    const o = dv.getUint32(r + 8), l = dv.getUint32(r + 12);
+    if (o < b.length) tables[tag] = { off: o, len: Math.min(l, b.length - o) };
+  }
+  return { dv, tables };
+}
+const f2dot14 = (v) => v / 16384;
+
+class TrueTypeProgram {
+  constructor(bytes) {
+    const s = readSfnt(bytes); this.b = bytes; this.dv = s.dv; this.t = s.tables;
+    const dv = this.dv, t = this.t;
+    if (!t.glyf || !t.loca || !t.head) throw new Error('TrueType 字型缺少字形資料');
+    this.kind = 'TrueType';
+    this.upm = dv.getUint16(t.head.off + 18) || 1000;
+    this.locFmt = dv.getInt16(t.head.off + 50);
+    const n = this.locFmt ? (t.loca.len >> 2) : (t.loca.len >> 1);
+    this.loca = new Uint32Array(n);
+    for (let i = 0; i < n; i++) this.loca[i] = this.locFmt ? dv.getUint32(t.loca.off + i * 4) : dv.getUint16(t.loca.off + i * 2) * 2;
+    this.numGlyphs = t.maxp ? dv.getUint16(t.maxp.off + 4) : n - 1;
+    this.fontMatrix = [1 / this.upm, 0, 0, 1 / this.upm, 0, 0];
+    this.cache = new Map();
+    this._cmaps = null; this._post = null;
+  }
+  matrixFor() { return this.fontMatrix; }
+  glyph(gid) {
+    let c = this.cache.get(gid);
+    if (!c) { try { c = this.parseGlyph(gid, 0); } catch (e) { c = []; } this.cache.set(gid, c); }
+    return c;
+  }
+  parseGlyph(gid, depth) {
+    if (gid < 0 || gid + 1 >= this.loca.length) return [];
+    const start = this.loca[gid], end = this.loca[gid + 1];
+    if (end <= start) return [];
+    const dv = this.dv, base = this.t.glyf.off + start;
+    if (base + 10 > this.b.length) return [];
+    const nc = dv.getInt16(base);
+    if (nc >= 0) return this.simple(base, nc);
+    if (depth > 8) return [];
+    let p = base + 10; const cmds = []; let flags;
+    do {
+      flags = dv.getUint16(p); const cg = dv.getUint16(p + 2); p += 4;
+      let a1, a2;
+      if (flags & 1) { a1 = dv.getInt16(p); a2 = dv.getInt16(p + 2); p += 4; } else { a1 = dv.getInt8(p); a2 = dv.getInt8(p + 1); p += 2; }
+      let a = 1, b = 0, c = 0, d = 1;
+      if (flags & 8) { a = d = f2dot14(dv.getInt16(p)); p += 2; }
+      else if (flags & 0x40) { a = f2dot14(dv.getInt16(p)); d = f2dot14(dv.getInt16(p + 2)); p += 4; }
+      else if (flags & 0x80) { a = f2dot14(dv.getInt16(p)); b = f2dot14(dv.getInt16(p + 2)); c = f2dot14(dv.getInt16(p + 4)); d = f2dot14(dv.getInt16(p + 6)); p += 8; }
+      const dx = (flags & 2) ? a1 : 0, dy = (flags & 2) ? a2 : 0;
+      const sub = this.parseGlyph(cg, depth + 1);
+      for (const cm of transformCmds(sub, a, b, c, d, dx, dy)) cmds.push(cm);
+    } while (flags & 0x20);
+    return cmds;
+  }
+  simple(base, nc) {
+    const dv = this.dv, b = this.b; let p = base + 10;
+    const ends = [];
+    for (let i = 0; i < nc; i++) { ends.push(dv.getUint16(p)); p += 2; }
+    const np = nc ? ends[nc - 1] + 1 : 0;
+    if (!np) return [];
+    const il = dv.getUint16(p); p += 2 + il;
+    const flags = new Uint8Array(np);
+    for (let i = 0; i < np;) {
+      const f = b[p++]; flags[i++] = f;
+      if (f & 8) { let r = b[p++]; while (r-- > 0 && i < np) flags[i++] = f; }
+    }
+    const xs = new Float64Array(np), ys = new Float64Array(np);
+    let x = 0;
+    for (let i = 0; i < np; i++) {
+      const f = flags[i];
+      if (f & 2) { const v = b[p++]; x += (f & 16) ? v : -v; }
+      else if (!(f & 16)) { x += dv.getInt16(p); p += 2; }
+      xs[i] = x;
+    }
+    let y = 0;
+    for (let i = 0; i < np; i++) {
+      const f = flags[i];
+      if (f & 4) { const v = b[p++]; y += (f & 32) ? v : -v; }
+      else if (!(f & 32)) { y += dv.getInt16(p); p += 2; }
+      ys[i] = y;
+    }
+    const cmds = []; let s = 0;
+    for (const e of ends) {
+      const n = e - s + 1;
+      if (n > 0) {
+        const on = (k) => flags[s + k] & 1;
+        const X = (k) => xs[s + k], Y = (k) => ys[s + k];
+        let sx, sy; const seq = [];
+        if (on(0)) { sx = X(0); sy = Y(0); for (let k = 1; k < n; k++) seq.push(k); }
+        else if (on(n - 1)) { sx = X(n - 1); sy = Y(n - 1); for (let k = 0; k < n - 1; k++) seq.push(k); }
+        else { sx = (X(0) + X(n - 1)) / 2; sy = (Y(0) + Y(n - 1)) / 2; for (let k = 0; k < n; k++) seq.push(k); }
+        cmds.push(['M', sx, sy]);
+        let cx = null, cy = null;
+        for (const k of seq) {
+          const px = X(k), py = Y(k);
+          if (on(k)) { if (cx !== null) { cmds.push(['Q', cx, cy, px, py]); cx = null; } else cmds.push(['L', px, py]); }
+          else { if (cx !== null) cmds.push(['Q', cx, cy, (cx + px) / 2, (cy + py) / 2]); cx = px; cy = py; }
+        }
+        if (cx !== null) cmds.push(['Q', cx, cy, sx, sy]);
+        cmds.push(['Z']);
+      }
+      s = e + 1;
+    }
+    return cmds;
+  }
+  advance(gid) {
+    const t = this.t; if (!t.hhea || !t.hmtx) return 0;
+    const nhm = this.dv.getUint16(t.hhea.off + 34);
+    const i = Math.min(gid, nhm - 1);
+    return this.dv.getUint16(t.hmtx.off + i * 4) * 1000 / this.upm;
+  }
+  cmaps() {
+    if (this._cmaps) return this._cmaps;
+    const res = {}; this._cmaps = res;
+    const t = this.t.cmap; if (!t) return res;
+    const dv = this.dv;
+    try {
+      const n = dv.getUint16(t.off + 2);
+      for (let i = 0; i < n; i++) {
+        const r = t.off + 4 + i * 8;
+        const key = dv.getUint16(r) + ',' + dv.getUint16(r + 2);
+        if (res[key]) continue;
+        try { res[key] = this.cmapSub(t.off + dv.getUint32(r + 4)); } catch (e) { /* skip */ }
+      }
+    } catch (e) { /* ignore */ }
+    return res;
+  }
+  cmapSub(o) {
+    const dv = this.dv, m = new Map(); const fmt = dv.getUint16(o);
+    if (fmt === 0) { for (let c = 0; c < 256; c++) { const g = this.b[o + 6 + c]; if (g) m.set(c, g); } }
+    else if (fmt === 4) {
+      const seg = dv.getUint16(o + 6) >> 1;
+      const endP = o + 14, startP = endP + seg * 2 + 2, deltaP = startP + seg * 2, roP = deltaP + seg * 2;
+      for (let s = 0; s < seg; s++) {
+        const end = dv.getUint16(endP + s * 2), start = dv.getUint16(startP + s * 2);
+        const delta = dv.getInt16(deltaP + s * 2), ro = dv.getUint16(roP + s * 2);
+        if (start > end) continue;
+        for (let c = start; c <= end && c !== 0xFFFF; c++) {
+          let g;
+          if (ro === 0) g = (c + delta) & 0xFFFF;
+          else {
+            const addr = roP + s * 2 + ro + (c - start) * 2;
+            if (addr + 2 > this.b.length) continue;
+            g = dv.getUint16(addr); if (g) g = (g + delta) & 0xFFFF;
+          }
+          if (g) m.set(c, g);
+        }
+      }
+    } else if (fmt === 6) {
+      const first = dv.getUint16(o + 6), cnt = dv.getUint16(o + 8);
+      for (let i = 0; i < cnt; i++) { const g = dv.getUint16(o + 10 + i * 2); if (g) m.set(first + i, g); }
+    } else if (fmt === 12) {
+      const ng = dv.getUint32(o + 12); let total = 0;
+      for (let i = 0; i < ng && total < 300000; i++) {
+        const r = o + 16 + i * 12;
+        const sc = dv.getUint32(r), ec = dv.getUint32(r + 4), sg = dv.getUint32(r + 8);
+        for (let c = sc; c <= ec && total < 300000; c++, total++) m.set(c, sg + (c - sc));
+      }
+    }
+    return m;
+  }
+  postNames() {
+    if (this._post) return this._post;
+    const m = new Map(); this._post = m;
+    const t = this.t.post; if (!t) return m;
+    try {
+      const dv = this.dv; const fmt = dv.getUint32(t.off);
+      if (fmt === 0x00010000) { MAC_GLYPHS.forEach((nm, i) => m.set(nm, i)); }
+      else if (fmt === 0x00020000) {
+        const ng = dv.getUint16(t.off + 32); const idx = [];
+        for (let i = 0; i < ng; i++) idx.push(dv.getUint16(t.off + 34 + i * 2));
+        let p = t.off + 34 + ng * 2; const custom = [];
+        while (p < t.off + t.len) { const l = this.b[p]; custom.push(latin1(this.b, p + 1, p + 1 + l)); p += 1 + l; }
+        idx.forEach((ni, g) => { const nm = ni < 258 ? MAC_GLYPHS[ni] : custom[ni - 258]; if (nm && !m.has(nm)) m.set(nm, g); });
+      }
+    } catch (e) { /* ignore */ }
+    return m;
+  }
+}
+
+/* ---------------- CFF ---------------- */
+function cffIndex(b, p) {
+  const count = (b[p] << 8) | b[p + 1];
+  if (count === 0) return { items: [], end: p + 2 };
+  const os = b[p + 2]; let q = p + 3; const offs = [];
+  for (let i = 0; i <= count; i++) { let v = 0; for (let k = 0; k < os; k++) v = v * 256 + b[q++]; offs.push(v); }
+  const ds = q - 1; const items = [];
+  for (let i = 0; i < count; i++) items.push([ds + offs[i], ds + offs[i + 1]]);
+  return { items, end: ds + offs[count] };
+}
+function cffDict(b, s, e) {
+  const d = new Map(); let ops = []; let p = s;
+  while (p < e) {
+    const v = b[p];
+    if (v <= 21) { let key = v; p++; if (v === 12) { key = 1200 + b[p]; p++; } d.set(key, ops); ops = []; }
+    else if (v === 28) { ops.push(((b[p + 1] << 8 | b[p + 2]) << 16) >> 16); p += 3; }
+    else if (v === 29) { ops.push((b[p + 1] << 24) | (b[p + 2] << 16) | (b[p + 3] << 8) | b[p + 4]); p += 5; }
+    else if (v === 30) {
+      let s2 = ''; p++;
+      const map = '0123456789.EE?-';
+      outer: for (;;) {
+        const byte = b[p++];
+        for (const nib of [byte >> 4, byte & 15]) {
+          if (nib === 15) break outer;
+          if (nib === 12) s2 += 'E-'; else s2 += map[nib];
+        }
+      }
+      ops.push(parseFloat(s2));
+    }
+    else if (v >= 32 && v <= 246) { ops.push(v - 139); p++; }
+    else if (v >= 247 && v <= 250) { ops.push((v - 247) * 256 + b[p + 1] + 108); p += 2; }
+    else if (v >= 251 && v <= 254) { ops.push(-(v - 251) * 256 - b[p + 1] - 108); p += 2; }
+    else p++;
+  }
+  return d;
+}
+const subrBias = (n) => (n < 1240 ? 107 : n < 33900 ? 1131 : 32768);
+
+class CFFProgram {
+  constructor(bytes) {
+    const b = bytes; this.b = b; this.kind = 'CFF';
+    if (b[0] !== 1) throw new Error('不是 CFF 字型');
+    let p = b[2];
+    const nameIdx = cffIndex(b, p); p = nameIdx.end;
+    const topIdx = cffIndex(b, p); p = topIdx.end;
+    const strIdx = cffIndex(b, p); p = strIdx.end;
+    const gsubrIdx = cffIndex(b, p);
+    this.strIdx = strIdx;
+    this.gsubrs = gsubrIdx.items.map(([s, e]) => b.subarray(s, e));
+    if (!topIdx.items.length) throw new Error('CFF 沒有字型資料');
+    const top = cffDict(b, topIdx.items[0][0], topIdx.items[0][1]);
+    this.top = top;
+    this.isCID = top.has(1230);
+    if (!top.has(17)) throw new Error('CFF 缺少字形資料');
+    const cs = cffIndex(b, top.get(17)[0]);
+    this.charStrings = cs.items.map(([s, e]) => b.subarray(s, e));
+    this.numGlyphs = this.charStrings.length;
+    this.hasTopMatrix = top.has(1207);
+    this.fontMatrix = this.hasTopMatrix ? top.get(1207) : [0.001, 0, 0, 0.001, 0, 0];
+    const loadPriv = (d) => {
+      const pr = d.get(18); if (!pr || pr.length < 2) return { subrs: [] };
+      const [size, off] = pr; const pd = cffDict(b, off, off + size);
+      let subrs = [];
+      if (pd.has(19)) subrs = cffIndex(b, off + pd.get(19)[0]).items.map(([s, e]) => b.subarray(s, e));
+      return { subrs };
+    };
+    if (this.isCID) {
+      const fdIdx = cffIndex(b, top.get(1236)[0]);
+      this.fds = fdIdx.items.map(([s, e]) => { const fd = cffDict(b, s, e); const pr = loadPriv(fd); pr.fm = fd.get(1207) || null; return pr; });
+      this.fdSelect = this.parseFDSelect(top.has(1237) ? top.get(1237)[0] : -1);
+    } else this.priv = loadPriv(top);
+    this.charset = this.parseCharset(top.has(15) ? top.get(15)[0] : 0);
+    this.encoding = this.isCID ? null : this.parseEncoding(top.has(16) ? top.get(16)[0] : 0);
+    this.cache = new Map(); this._byName = null; this._byCID = null;
+  }
+  sidName(sid) {
+    if (sid < CFF_STD.length) return CFF_STD[sid];
+    const it = this.strIdx.items[sid - CFF_STD.length];
+    return it ? latin1(this.b, it[0], it[1]) : null;
+  }
+  parseFDSelect(off) {
+    const b = this.b, n = this.numGlyphs, r = new Uint8Array(n);
+    if (off < 0) return r;
+    const fmt = b[off];
+    if (fmt === 0) { for (let i = 0; i < n; i++) r[i] = b[off + 1 + i]; }
+    else if (fmt === 3) {
+      const nr = (b[off + 1] << 8) | b[off + 2]; let p = off + 3;
+      for (let i = 0; i < nr; i++) {
+        const first = (b[p] << 8) | b[p + 1], fd = b[p + 2], next = (b[p + 3] << 8) | b[p + 4];
+        for (let g = first; g < next && g < n; g++) r[g] = fd;
+        p += 3;
+      }
+    }
+    return r;
+  }
+  parseCharset(off) {
+    const b = this.b, n = this.numGlyphs, cs = new Array(n).fill(0);
+    if (off <= 2) { for (let i = 0; i < n; i++) cs[i] = i; return cs; }
+    const fmt = b[off]; let p = off + 1, g = 1;
+    if (fmt === 0) { while (g < n && p + 1 < b.length) { cs[g++] = (b[p] << 8) | b[p + 1]; p += 2; } }
+    else if (fmt === 1 || fmt === 2) {
+      while (g < n && p + 2 < b.length) {
+        const first = (b[p] << 8) | b[p + 1]; p += 2;
+        let nLeft; if (fmt === 1) nLeft = b[p++]; else { nLeft = (b[p] << 8) | b[p + 1]; p += 2; }
+        for (let k = 0; k <= nLeft && g < n; k++) cs[g++] = first + k;
+      }
+    }
+    return cs;
+  }
+  parseEncoding(off) {
+    if (off === 0 || off === 1) return STD_ENC.slice();
+    const b = this.b, enc = new Array(256).fill(null);
+    const fmt = b[off] & 0x7f, supp = b[off] & 0x80; let p = off + 1;
+    if (fmt === 0) { const n = b[p++]; for (let i = 1; i <= n; i++) enc[b[p++]] = this.sidName(this.charset[i]); }
+    else if (fmt === 1) {
+      const nr = b[p++]; let g = 1;
+      for (let r = 0; r < nr; r++) { const first = b[p++], nLeft = b[p++]; for (let k = 0; k <= nLeft; k++) enc[(first + k) & 255] = this.sidName(this.charset[g++]); }
+    }
+    if (supp) { const ns = b[p++]; for (let i = 0; i < ns; i++) { const code = b[p++]; const sid = (b[p] << 8) | b[p + 1]; p += 2; enc[code] = this.sidName(sid); } }
+    return enc;
+  }
+  gidByName(name) {
+    if (!this._byName) {
+      this._byName = new Map();
+      if (!this.isCID) for (let g = 0; g < this.numGlyphs; g++) { const nm = this.sidName(this.charset[g]); if (nm && !this._byName.has(nm)) this._byName.set(nm, g); }
+    }
+    return this._byName.get(name);
+  }
+  gidByCID(cid) {
+    if (!this.isCID) return cid;
+    if (!this._byCID) { this._byCID = new Map(); for (let g = 0; g < this.numGlyphs; g++) this._byCID.set(this.charset[g], g); }
+    const g = this._byCID.get(cid);
+    return g === undefined ? 0 : g;
+  }
+  matrixFor(gid) {
+    if (this.isCID && this.fds) {
+      const fd = this.fds[this.fdSelect[gid]] || this.fds[0];
+      if (fd && fd.fm) return this.hasTopMatrix ? mul(fd.fm, this.fontMatrix) : fd.fm;
+    }
+    return this.fontMatrix;
+  }
+  glyph(gid) {
+    let c = this.cache.get(gid);
+    if (!c) { try { c = gid >= 0 && gid < this.numGlyphs ? runType2(this, gid, 0) : []; } catch (e) { c = []; } this.cache.set(gid, c); }
+    return c;
+  }
+}
+
+function runType2(prog, gid, level) {
+  const cmds = []; let x = 0, y = 0, open = false;
+  let stack = [], nStems = 0, haveWidth = false, done = false, depth = 0;
+  const trans = [];
+  let local;
+  if (prog.isCID) { const fd = prog.fds[prog.fdSelect[gid]] || prog.fds[0]; local = fd ? fd.subrs : []; }
+  else local = prog.priv.subrs;
+  const gs = prog.gsubrs, lb = subrBias(local.length), gb = subrBias(gs.length);
+  const moveTo = (nx, ny) => { if (open) cmds.push(['Z']); x = nx; y = ny; cmds.push(['M', x, y]); open = true; };
+  const lineTo = (nx, ny) => { x = nx; y = ny; cmds.push(['L', x, y]); };
+  const rc = (a, b, c, d, e, f) => {
+    const x1 = x + a, y1 = y + b, x2 = x1 + c, y2 = y1 + d, x3 = x2 + e, y3 = y2 + f;
+    cmds.push(['C', x1, y1, x2, y2, x3, y3]); x = x3; y = y3;
+  };
+  const stems = () => { if (stack.length % 2 && !haveWidth) stack.shift(); haveWidth = true; nStems += stack.length >> 1; stack = []; };
+  const exec = (code) => {
+    if (++depth > 24) throw new Error('subr depth');
+    let i = 0; const n = code.length;
+    while (i < n && !done) {
+      const v = code[i++];
+      if (v >= 32) {
+        if (v <= 246) stack.push(v - 139);
+        else if (v <= 250) stack.push((v - 247) * 256 + code[i++] + 108);
+        else if (v <= 254) stack.push(-(v - 251) * 256 - code[i++] - 108);
+        else { stack.push(((code[i] << 24) | (code[i + 1] << 16) | (code[i + 2] << 8) | code[i + 3]) / 65536); i += 4; }
+        continue;
+      }
+      if (v === 28) { stack.push(((code[i] << 8 | code[i + 1]) << 16) >> 16); i += 2; continue; }
+      const s = stack;
+      switch (v) {
+        case 1: case 3: case 18: case 23: stems(); break;
+        case 19: case 20: stems(); i += (nStems + 7) >> 3; break;
+        case 21: if (s.length > 2 && !haveWidth) s.shift(); haveWidth = true; moveTo(x + s[0], y + s[1]); stack = []; break;
+        case 22: if (s.length > 1 && !haveWidth) s.shift(); haveWidth = true; moveTo(x + s[0], y); stack = []; break;
+        case 4: if (s.length > 1 && !haveWidth) s.shift(); haveWidth = true; moveTo(x, y + s[0]); stack = []; break;
+        case 5: for (let k = 0; k + 1 < s.length; k += 2) lineTo(x + s[k], y + s[k + 1]); stack = []; break;
+        case 6: case 7: { let h = v === 6; for (let k = 0; k < s.length; k++) { if (h) lineTo(x + s[k], y); else lineTo(x, y + s[k]); h = !h; } stack = []; break; }
+        case 8: for (let k = 0; k + 5 < s.length; k += 6) rc(s[k], s[k + 1], s[k + 2], s[k + 3], s[k + 4], s[k + 5]); stack = []; break;
+        case 24: { const nc = Math.floor((s.length - 2) / 6); let k = 0; for (let c = 0; c < nc; c++, k += 6) rc(s[k], s[k + 1], s[k + 2], s[k + 3], s[k + 4], s[k + 5]); lineTo(x + s[k], y + s[k + 1]); stack = []; break; }
+        case 25: { const nl = Math.floor((s.length - 6) / 2); let k = 0; for (let c = 0; c < nl; c++, k += 2) lineTo(x + s[k], y + s[k + 1]); rc(s[k], s[k + 1], s[k + 2], s[k + 3], s[k + 4], s[k + 5]); stack = []; break; }
+        case 26: { let k = 0, d1 = 0; if (s.length % 2) { d1 = s[0]; k = 1; } for (; k + 3 < s.length; k += 4) { rc(d1, s[k], s[k + 1], s[k + 2], 0, s[k + 3]); d1 = 0; } stack = []; break; }
+        case 27: { let k = 0, d1 = 0; if (s.length % 2) { d1 = s[0]; k = 1; } for (; k + 3 < s.length; k += 4) { rc(s[k], d1, s[k + 1], s[k + 2], s[k + 3], 0); d1 = 0; } stack = []; break; }
+        case 30: case 31: {
+          let h = v === 31, k = 0; const L = s.length;
+          while (k + 3 < L) {
+            const last = (L - k) === 5;
+            if (h) rc(s[k], 0, s[k + 1], s[k + 2], last ? s[k + 4] : 0, s[k + 3]);
+            else rc(0, s[k], s[k + 1], s[k + 2], s[k + 3], last ? s[k + 4] : 0);
+            k += last ? 5 : 4; h = !h;
+          }
+          stack = []; break;
+        }
+        case 10: { const idx = stack.pop() + lb; if (local[idx]) exec(local[idx]); break; }
+        case 29: { const idx = stack.pop() + gb; if (gs[idx]) exec(gs[idx]); break; }
+        case 11: depth--; return;
+        case 14: {
+          if (s.length && !haveWidth && (s.length === 1 || s.length === 5)) s.shift();
+          haveWidth = true;
+          if (open) { cmds.push(['Z']); open = false; }
+          if (s.length === 4 && !prog.isCID && level < 2) {
+            const [adx, ady, bc, ac] = s;
+            const bg = prog.gidByName(STD_ENC[bc]), ag = prog.gidByName(STD_ENC[ac]);
+            if (bg !== undefined) for (const cm of runType2(prog, bg, level + 1)) cmds.push(cm);
+            if (ag !== undefined) for (const cm of transformCmds(runType2(prog, ag, level + 1), 1, 0, 0, 1, adx, ady)) cmds.push(cm);
+          }
+          stack = []; done = true; break;
+        }
+        case 12: {
+          const e = code[i++];
+          switch (e) {
+            case 35: rc(s[0], s[1], s[2], s[3], s[4], s[5]); rc(s[6], s[7], s[8], s[9], s[10], s[11]); stack = []; break;
+            case 34: rc(s[0], 0, s[1], s[2], s[3], 0); rc(s[4], 0, s[5], -s[2], s[6], 0); stack = []; break;
+            case 36: rc(s[0], s[1], s[2], s[3], s[4], 0); rc(s[5], 0, s[6], s[7], s[8], -(s[1] + s[3] + s[7])); stack = []; break;
+            case 37: {
+              const dx = s[0] + s[2] + s[4] + s[6] + s[8], dy = s[1] + s[3] + s[5] + s[7] + s[9];
+              rc(s[0], s[1], s[2], s[3], s[4], s[5]);
+              if (Math.abs(dx) > Math.abs(dy)) rc(s[6], s[7], s[8], s[9], s[10], -dy);
+              else rc(s[6], s[7], s[8], s[9], -dx, s[10]);
+              stack = []; break;
+            }
+            case 3: { const b2 = s.pop(), a2 = s.pop(); s.push(a2 && b2 ? 1 : 0); break; }
+            case 4: { const b2 = s.pop(), a2 = s.pop(); s.push(a2 || b2 ? 1 : 0); break; }
+            case 5: s.push(s.pop() ? 0 : 1); break;
+            case 9: s.push(Math.abs(s.pop())); break;
+            case 10: { const b2 = s.pop(), a2 = s.pop(); s.push(a2 + b2); break; }
+            case 11: { const b2 = s.pop(), a2 = s.pop(); s.push(a2 - b2); break; }
+            case 12: { const b2 = s.pop(), a2 = s.pop(); s.push(b2 ? a2 / b2 : 0); break; }
+            case 14: s.push(-s.pop()); break;
+            case 15: { const b2 = s.pop(), a2 = s.pop(); s.push(a2 === b2 ? 1 : 0); break; }
+            case 18: s.pop(); break;
+            case 20: { const ii = s.pop(), val = s.pop(); trans[ii] = val; break; }
+            case 21: { const ii = s.pop(); s.push(trans[ii] || 0); break; }
+            case 22: { const v2 = s.pop(), v1 = s.pop(), s2 = s.pop(), s1 = s.pop(); s.push(v1 <= v2 ? s1 : s2); break; }
+            case 23: s.push(0.5); break;
+            case 24: { const b2 = s.pop(), a2 = s.pop(); s.push(a2 * b2); break; }
+            case 26: s.push(Math.sqrt(Math.max(0, s.pop()))); break;
+            case 27: s.push(s[s.length - 1]); break;
+            case 28: { const b2 = s.pop(), a2 = s.pop(); s.push(b2, a2); break; }
+            case 29: { const ii = s.pop(); s.push(s[s.length - 1 - Math.max(0, ii)]); break; }
+            case 30: {
+              const j = s.pop(), nn = s.pop();
+              if (nn > 0 && nn <= s.length) { const part = s.splice(s.length - nn, nn); const jj = ((j % nn) + nn) % nn; s.push(...part.slice(nn - jj), ...part.slice(0, nn - jj)); }
+              break;
+            }
+            default: stack = []; break;
+          }
+          break;
+        }
+        default: stack = []; break;
+      }
+    }
+    depth--;
+  };
+  exec(prog.charStrings[gid]);
+  if (open) cmds.push(['Z']);
+  return cmds;
+}
+
+/* ---------------- Type 1 ---------------- */
+function eexecDecrypt(data, r, skip) {
+  const out = new Uint8Array(data.length);
+  for (let i = 0; i < data.length; i++) { const c = data[i]; out[i] = c ^ (r >> 8); r = ((c + r) * 52845 + 22719) & 0xFFFF; }
+  return out.subarray(Math.min(skip, out.length));
+}
+class Type1Program {
+  constructor(bytes) {
+    this.kind = 'Type1';
+    let b = bytes;
+    if (b[0] === 0x80 && b[1] === 1) {
+      const parts = []; let p = 0;
+      while (p + 6 <= b.length && b[p] === 0x80 && b[p + 1] !== 3) {
+        const len = b[p + 2] | (b[p + 3] << 8) | (b[p + 4] << 16) | (b[p + 5] << 24);
+        parts.push(b.subarray(p + 6, p + 6 + len)); p += 6 + len;
+      }
+      b = concatBytes(parts);
+    }
+    const s = latin1(b);
+    const ee = s.indexOf('eexec');
+    if (ee < 0) throw new Error('Type1 字型格式不正確');
+    const clear = s.slice(0, ee);
+    let p = ee + 5; while (p < b.length && WS[b[p]]) p++;
+    let enc = b.subarray(p);
+    if (enc.length > 4 && isHex(enc[0]) && isHex(enc[1]) && isHex(enc[2]) && isHex(enc[3])) enc = asciiHexDecode(enc);
+    const dec = eexecDecrypt(enc, 55665, 4);
+    const ds = latin1(dec);
+    const lm = /\/lenIV\s+(-?\d+)/.exec(ds); this.lenIV = lm ? +lm[1] : 4;
+    const fm = /\/FontMatrix\s*\[([^\]]*)\]/.exec(clear) || /\/FontMatrix\s*\[([^\]]*)\]/.exec(ds);
+    let mtx = fm ? fm[1].trim().split(/\s+/).map(Number) : null;
+    if (!mtx || mtx.length !== 6 || mtx.some((v) => !isFinite(v))) mtx = [0.001, 0, 0, 0.001, 0, 0];
+    this.fontMatrix = mtx;
+    this.encoding = null;
+    if (/\/Encoding\s+StandardEncoding/.test(clear)) this.encoding = STD_ENC.slice();
+    else {
+      const e2 = new Array(256).fill(null); const re = /dup\s+(\d+)\s*\/([^\s\/\[\]{}()<>]+)\s+put/g; let m, any = false;
+      while ((m = re.exec(clear))) { if (+m[1] < 256) { e2[+m[1]] = m[2]; any = true; } }
+      if (any) this.encoding = e2;
+    }
+    const csi = ds.indexOf('/CharStrings');
+    this.subrs = [];
+    const si = ds.indexOf('/Subrs');
+    if (si >= 0) {
+      const re = /dup\s+(\d+)\s+(\d+)\s+(\S+)\s/g; re.lastIndex = si; let m;
+      while ((m = re.exec(ds))) {
+        if (csi >= 0 && m.index > csi) break;
+        const st = m.index + m[0].length, len = +m[2];
+        this.subrs[+m[1]] = dec.subarray(st, st + len);
+        re.lastIndex = st + len;
+      }
+    }
+    this.charStrings = new Map();
+    if (csi >= 0) {
+      const re = /\/([^\s\/\[\]{}()<>]+)\s+(\d+)\s+(RD|-\||\S+)\s/g; re.lastIndex = csi + 12; let m;
+      while ((m = re.exec(ds))) {
+        const st = m.index + m[0].length, len = +m[2];
+        if (st + len > dec.length) break;
+        if (!this.charStrings.has(m[1])) this.charStrings.set(m[1], dec.subarray(st, st + len));
+        re.lastIndex = st + len;
+      }
+    }
+    if (!this.charStrings.size) throw new Error('Type1 字型沒有字形資料');
+    this.cache = new Map(); this.dcache = new Map();
+  }
+  matrixFor() { return this.fontMatrix; }
+  decryptCS(bytes) {
+    let d = this.dcache.get(bytes);
+    if (!d) { d = this.lenIV < 0 ? bytes : eexecDecrypt(bytes, 4330, this.lenIV); this.dcache.set(bytes, d); }
+    return d;
+  }
+  glyphByName(name) {
+    if (!name || !this.charStrings.has(name)) return null;
+    let c = this.cache.get(name);
+    if (!c) { try { c = runType1(this, name, 0); } catch (e) { c = []; } this.cache.set(name, c); }
+    return c;
+  }
+}
+function runType1(prog, name, level) {
+  const cmds = []; let x = 0, y = 0, sbx = 0, open = false;
+  let stack = []; const ps = []; let flex = false, flexPts = [], done = false, depth = 0;
+  const moveTo = (nx, ny) => { if (open) cmds.push(['Z']); x = nx; y = ny; cmds.push(['M', x, y]); open = true; };
+  const lineTo = (nx, ny) => { x = nx; y = ny; cmds.push(['L', x, y]); };
+  const rc = (a, b, c, d, e, f) => { const x1 = x + a, y1 = y + b, x2 = x1 + c, y2 = y1 + d, x3 = x2 + e, y3 = y2 + f; cmds.push(['C', x1, y1, x2, y2, x3, y3]); x = x3; y = y3; };
+  const exec = (enc) => {
+    if (!enc || ++depth > 24) return;
+    const code = prog.decryptCS(enc);
+    let i = 0; const n = code.length;
+    while (i < n && !done) {
+      const v = code[i++];
+      if (v >= 32) {
+        if (v <= 246) stack.push(v - 139);
+        else if (v <= 250) stack.push((v - 247) * 256 + code[i++] + 108);
+        else if (v <= 254) stack.push(-(v - 251) * 256 - code[i++] - 108);
+        else { stack.push((code[i] << 24) | (code[i + 1] << 16) | (code[i + 2] << 8) | code[i + 3]); i += 4; }
+        continue;
+      }
+      const s = stack;
+      switch (v) {
+        case 13: sbx = s[0]; x = sbx; y = 0; stack = []; break;
+        case 21: if (flex) { x += s[0]; y += s[1]; } else moveTo(x + s[0], y + s[1]); stack = []; break;
+        case 22: if (flex) x += s[0]; else moveTo(x + s[0], y); stack = []; break;
+        case 4: if (flex) y += s[0]; else moveTo(x, y + s[0]); stack = []; break;
+        case 5: lineTo(x + s[0], y + s[1]); stack = []; break;
+        case 6: lineTo(x + s[0], y); stack = []; break;
+        case 7: lineTo(x, y + s[0]); stack = []; break;
+        case 8: rc(s[0], s[1], s[2], s[3], s[4], s[5]); stack = []; break;
+        case 30: rc(0, s[0], s[1], s[2], s[3], 0); stack = []; break;
+        case 31: rc(s[0], 0, s[1], s[2], 0, s[3]); stack = []; break;
+        case 9: if (open) { cmds.push(['Z']); open = false; } stack = []; break;
+        case 10: { const idx = stack.pop(); exec(prog.subrs[idx]); break; }
+        case 11: depth--; return;
+        case 14: if (open) { cmds.push(['Z']); open = false; } done = true; break;
+        case 1: case 3: stack = []; break;
+        case 12: {
+          const e = code[i++];
+          switch (e) {
+            case 7: sbx = s[0]; x = s[0]; y = s[1]; stack = []; break;
+            case 6: {
+              const [asb, adx, ady, bc, ac] = s; stack = [];
+              if (level < 2) {
+                const base = runType1(prog, STD_ENC[bc], level + 1);
+                const acc = runType1(prog, STD_ENC[ac], level + 1);
+                for (const cm of base) cmds.push(cm);
+                for (const cm of transformCmds(acc, 1, 0, 0, 1, adx - asb + sbx, ady)) cmds.push(cm);
+              }
+              open = false; done = true; break;
+            }
+            case 12: { const b2 = s.pop(), a2 = s.pop(); s.push(b2 ? a2 / b2 : 0); break; }
+            case 16: {
+              const os = s.pop(), na = s.pop(); const args = s.splice(Math.max(0, s.length - na), na);
+              if (os === 1) { flex = true; flexPts = []; }
+              else if (os === 2) flexPts.push([x, y]);
+              else if (os === 0) {
+                if (flexPts.length >= 7) {
+                  const q = flexPts;
+                  cmds.push(['C', q[1][0], q[1][1], q[2][0], q[2][1], q[3][0], q[3][1]]);
+                  cmds.push(['C', q[4][0], q[4][1], q[5][0], q[5][1], q[6][0], q[6][1]]);
+                  x = q[6][0]; y = q[6][1];
+                }
+                flex = false; ps.push(args[2], args[1]);
+              } else { for (let k = args.length - 1; k >= 0; k--) ps.push(args[k]); }
+              break;
+            }
+            case 17: s.push(ps.length ? ps.pop() : 0); break;
+            case 33: { const ny = s.pop(), nx = s.pop(); x = nx; y = ny; stack = []; break; }
+            default: stack = []; break;
+          }
+          break;
+        }
+        default: stack = []; break;
+      }
+    }
+    depth--;
+  };
+  const csd = prog.charStrings.get(name);
+  if (!csd) return [];
+  exec(csd);
+  if (open) cmds.push(['Z']);
+  return cmds;
+}
+
+function makeProgram(bytes, kind) {
+  if (!bytes || bytes.length < 4) throw new Error('字型資料是空的');
+  const tag = ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0;
+  if (tag === 0x00010000 || tag === 0x74727565 || tag === 0x4F54544F || tag === 0x74746366) {
+    const s = readSfnt(bytes);
+    if (s.tables.glyf && s.tables.loca) return new TrueTypeProgram(bytes);
+    if (s.tables['CFF ']) {
+      const t = s.tables['CFF ']; const p = new CFFProgram(bytes.subarray(t.off, t.off + t.len));
+      p.kind = 'OpenType CFF'; return p;
+    }
+    throw new Error('不支援的 OpenType 字型（找不到字形表）');
+  }
+  if (bytes[0] === 1 && bytes[1] === 0 && bytes[2] >= 4 && bytes[2] < 16) return new CFFProgram(bytes);
+  if (bytes[0] === 0x25 || (bytes[0] === 0x80 && bytes[1] === 1)) return new Type1Program(bytes);
+  if (kind === 'FontFile') return new Type1Program(bytes);
+  if (kind === 'FontFile3') return new CFFProgram(bytes);
+  return new TrueTypeProgram(bytes);
+}
+
+/* ---------------- CMaps ---------------- */
+function identityCMap(vertical) {
+  return { ranges: [{ n: 2, lo: [0, 0], hi: [255, 255] }], identity: true, vertical, minLen: 2 };
+}
+function parseEmbeddedCMap(doc, st, depth) {
+  const data = doc.decode(st);
+  const cm = { ranges: [], cidRanges: [], cidSingles: new Map(), vertical: false, identity: false, base: null, minLen: 4 };
+  const wm = doc.resolve(st.dict.get('WMode')); if (wm === 1) cm.vertical = true;
+  const use = doc.resolve(st.dict.get('UseCMap'));
+  const lx = new Lexer(data, 0); let ops = [];
+  const strVal = (b) => { let v = 0; for (const x of b) v = v * 256 + x; return v; };
+  for (;;) {
+    const t = lx.next(); if (t.t === 'eof') break;
+    if (t.t === 'kw') {
+      if (t.v === 'endcodespacerange') {
+        for (let i = 0; i + 1 < ops.length; i += 2) {
+          const lo = ops[i].v, hi = ops[i + 1].v;
+          if (lo && hi && lo.length === hi.length) { cm.ranges.push({ n: lo.length, lo: Array.from(lo), hi: Array.from(hi) }); cm.minLen = Math.min(cm.minLen, lo.length); }
+        }
+      } else if (t.v === 'endcidrange') {
+        for (let i = 0; i + 2 < ops.length; i += 3) { const lo = ops[i].v, hi = ops[i + 1].v; if (!lo || !hi) continue; cm.cidRanges.push({ n: lo.length, lo: strVal(lo), hi: strVal(hi), cid: ops[i + 2].v }); }
+      } else if (t.v === 'endcidchar') {
+        for (let i = 0; i + 1 < ops.length; i += 2) { const c = ops[i].v; if (!c) continue; cm.cidSingles.set(c.length * 0x100000000 + strVal(c), ops[i + 1].v); }
+      } else if (t.v === 'usecmap') {
+        const nm = ops.length ? ops[ops.length - 1] : null; if (nm && nm.t === 'name') cm.base = nm.v;
+      } else if (t.v === 'def') {
+        if (ops.length >= 2 && ops[ops.length - 2].t === 'name' && ops[ops.length - 2].v === 'WMode') cm.vertical = ops[ops.length - 1].v === 1;
+      }
+      if (t.v !== 'begincodespacerange' && t.v !== 'begincidrange' && t.v !== 'begincidchar') ops = [];
+      else ops = [];
+    } else ops.push(t);
+  }
+  let baseCM = null;
+  const baseName = (use instanceof PDFName && use.name) || cm.base;
+  if (use instanceof PDFStream && depth < 4) baseCM = parseEmbeddedCMap(doc, use, depth + 1);
+  else if (baseName === 'Identity-H' || baseName === 'Identity-V') baseCM = identityCMap(baseName === 'Identity-V');
+  else if (baseName) throw new Error('不支援的 CMap：' + baseName);
+  if (baseCM) {
+    if (!cm.ranges.length) { cm.ranges = baseCM.ranges; cm.minLen = baseCM.minLen; }
+    cm.fallback = baseCM;
+  }
+  if (!cm.ranges.length) { cm.ranges = [{ n: 2, lo: [0, 0], hi: [255, 255] }]; cm.minLen = 2; }
+  return cm;
+}
+function cmapDecode(cm, bytes) {
+  const out = []; let i = 0; const n = bytes.length;
+  while (i < n) {
+    let found = 0;
+    for (let len = 1; len <= 4 && !found; len++) {
+      if (i + len > n) break;
+      for (const r of cm.ranges) {
+        if (r.n !== len) continue;
+        let ok = true; for (let k = 0; k < len; k++) { const v = bytes[i + k]; if (v < r.lo[k] || v > r.hi[k]) { ok = false; break; } }
+        if (ok) { found = len; break; }
+      }
+    }
+    const len = found || Math.min(cm.minLen || 1, n - i) || 1;
+    let code = 0; for (let k = 0; k < len; k++) code = code * 256 + bytes[i + k];
+    out.push({ code, len }); i += len;
+  }
+  return out;
+}
+function cmapCID(cm, code, len) {
+  if (cm.identity) return code;
+  const s = cm.cidSingles.get(len * 0x100000000 + code);
+  if (s !== undefined) return s;
+  for (const r of cm.cidRanges) if (r.n === len && code >= r.lo && code <= r.hi) return r.cid + (code - r.lo);
+  if (cm.fallback) return cmapCID(cm.fallback, code, len);
+  return 0;
+}
+
+/* ---------------- PDF font object ---------------- */
+class FontInfo {
+  constructor(doc, fdict) {
+    this.doc = doc; this.ok = false; this.reason = '';
+    this.glyphCount = 0; this.notdefCount = 0; this.keptUses = 0;
+    const bf = doc.resolve(fdict.get('BaseFont'));
+    this.name = bf instanceof PDFName ? bf.name : '(未命名字型)';
+    this.displayName = this.name.replace(/^[A-Z]{6}\+/, '');
+    this.typeLabel = '';
+    this.infoCache = new Map();
+    try { this.init(fdict); this.ok = true; } catch (e) { this.reason = e instanceof Error ? e.message : String(e); }
+  }
+  init(fd) {
+    const d = this.doc;
+    const st = d.resolve(fd.get('Subtype'));
+    this.subtype = st instanceof PDFName ? st.name : '';
+    this.typeLabel = this.subtype;
+    if (this.subtype === 'Type3') throw new Error('Type3 字型（不支援）');
+    if (this.subtype === 'Type0') {
+      this.composite = true;
+      const df = d.resolve(d.resolve(fd.get('DescendantFonts')));
+      const desc = d.resolve(Array.isArray(df) ? df[0] : null);
+      if (!(desc instanceof PDFDict)) throw new Error('字型結構不完整');
+      const cst = d.resolve(desc.get('Subtype'));
+      this.cidType = cst instanceof PDFName ? cst.name : '';
+      const enc = d.resolve(fd.get('Encoding'));
+      if (enc instanceof PDFName) {
+        if (enc.name === 'Identity-H' || enc.name === 'Identity-V') this.cmap = identityCMap(enc.name === 'Identity-V');
+        else throw new Error('使用外部 CMap ' + enc.name + '（字型通常也沒內嵌）');
+      } else if (enc instanceof PDFStream) this.cmap = parseEmbeddedCMap(d, enc, 0);
+      else this.cmap = identityCMap(false);
+      this.vertical = !!this.cmap.vertical;
+      this.dw = num(d.resolve(desc.get('DW')), 1000);
+      this.w = this.parseW(desc.get('W'), 1);
+      if (this.vertical) {
+        const dw2 = d.resolve(desc.get('DW2'));
+        this.dw2 = Array.isArray(dw2) && dw2.length >= 2 ? [num(d.resolve(dw2[0]), 880), num(d.resolve(dw2[1]), -1000)] : [880, -1000];
+        this.w2 = this.parseW(desc.get('W2'), 3);
+      }
+      const c2g = d.resolve(desc.get('CIDToGIDMap'));
+      if (c2g instanceof PDFStream) this.cidToGid = d.decode(c2g);
+      this.loadProgram(d.resolve(desc.get('FontDescriptor')));
+      this.typeLabel = this.program.kind + '（CID）';
+    } else {
+      this.composite = false;
+      this.firstChar = num(d.resolve(fd.get('FirstChar')), 0);
+      const w = d.resolve(fd.get('Widths'));
+      this.widths = Array.isArray(w) ? w.map((v) => num(d.resolve(v), 0)) : null;
+      const desc = d.resolve(fd.get('FontDescriptor'));
+      this.missingWidth = desc instanceof PDFDict ? num(d.resolve(desc.get('MissingWidth')), 0) : 0;
+      this.flags = desc instanceof PDFDict ? num(d.resolve(desc.get('Flags')), 0) : 0;
+      this.loadProgram(desc);
+      this.typeLabel = this.program.kind;
+      this.buildSimple(fd);
+    }
+  }
+  parseW(w, group) {
+    const d = this.doc; const single = new Map(), ranges = [];
+    w = d.resolve(w);
+    if (!Array.isArray(w)) return { single, ranges };
+    let i = 0;
+    while (i < w.length) {
+      const first = num(d.resolve(w[i])); const nx = d.resolve(w[i + 1]);
+      if (Array.isArray(nx)) {
+        for (let k = 0; k + group - 1 < nx.length; k += group) single.set(first + k / group, nx.slice(k, k + group).map((v) => num(d.resolve(v))));
+        i += 2;
+      } else {
+        const last = num(nx); ranges.push([first, last, w.slice(i + 2, i + 2 + group).map((v) => num(d.resolve(v)))]);
+        i += 2 + group;
+      }
+    }
+    return { single, ranges };
+  }
+  lookupW(tbl, cid) {
+    const s = tbl.single.get(cid); if (s) return s;
+    for (const r of tbl.ranges) if (cid >= r[0] && cid <= r[1]) return r[2];
+    return null;
+  }
+  loadProgram(desc) {
+    const d = this.doc;
+    if (!(desc instanceof PDFDict)) throw new Error('字型沒有內嵌');
+    let file = null, kind = null;
+    for (const k of ['FontFile2', 'FontFile3', 'FontFile']) { const s = d.resolve(desc.get(k)); if (s instanceof PDFStream) { file = s; kind = k; break; } }
+    if (!file) throw new Error('字型沒有內嵌');
+    this.program = makeProgram(d.decode(file), kind);
+  }
+  buildSimple(fd) {
+    const d = this.doc, P = this.program;
+    const encObj = d.resolve(fd.get('Encoding'));
+    let baseName = null, diffs = null;
+    if (encObj instanceof PDFName) baseName = encObj.name;
+    else if (encObj instanceof PDFDict) {
+      const be = d.resolve(encObj.get('BaseEncoding')); if (be instanceof PDFName) baseName = be.name;
+      diffs = d.resolve(encObj.get('Differences'));
+    }
+    const symbolic = !!(this.flags & 4);
+    let enc;
+    if (baseName && ENCODINGS[baseName]) enc = ENCODINGS[baseName].slice();
+    else if (P instanceof TrueTypeProgram) enc = (symbolic && !diffs) ? null : (encObj ? STD_ENC.slice() : (symbolic ? null : STD_ENC.slice()));
+    else enc = (P.encoding || STD_ENC).slice();
+    if (Array.isArray(diffs)) {
+      if (!enc) enc = new Array(256).fill(null);
+      let code = 0;
+      for (const it of diffs) { const v = d.resolve(it); if (typeof v === 'number') code = v; else if (v instanceof PDFName) { if (code < 256) enc[code] = v.name; code++; } }
+    }
+    this.enc = enc;
+    if (P instanceof TrueTypeProgram) {
+      const cm = P.cmaps(); const c30 = cm['3,0'], c31 = cm['3,1'] || cm['0,3'] || cm['0,4'] || cm['0,1'] || cm['3,10'], c10 = cm['1,0'];
+      const useNames = !!enc && (!symbolic || !!diffs || !!baseName);
+      this.ttGid = new Uint32Array(256);
+      for (let code = 0; code < 256; code++) {
+        let g = 0; const nm = enc ? enc[code] : null;
+        if (!g && useNames && c31 && nm) { const u = nameToUnicode(nm); if (u !== undefined) g = c31.get(u) || 0; }
+        if (!g && c30) g = c30.get(code) || c30.get(0xF000 + code) || c30.get(0xF100 + code) || c30.get(0xF200 + code) || 0;
+        if (!g && nm) { const pm = P.postNames(); if (pm.has(nm)) g = pm.get(nm); }
+        if (!g && c10) { const mc = nm ? MAC_CODE_BY_NAME.get(nm) : undefined; g = c10.get(mc !== undefined ? mc : code) || 0; }
+        if (!g && c31 && !useNames) g = c31.get(code) || 0;
+        if (!g && !c30 && !c31 && !c10) g = code < P.numGlyphs ? code : 0;
+        this.ttGid[code] = g;
+      }
+    }
+  }
+  decode(bytes) {
+    if (this.composite) return cmapDecode(this.cmap, bytes);
+    const out = new Array(bytes.length);
+    for (let i = 0; i < bytes.length; i++) out[i] = { code: bytes[i], len: 1 };
+    return out;
+  }
+  info(code, len) {
+    const key = len * 0x100000000 + code;
+    let r = this.infoCache.get(key);
+    if (r) return r;
+    const P = this.program;
+    r = { cmds: null, fm: IDENT, w0: 0, w1: -1000, vx: 0, vy: 880, notdef: false };
+    if (this.composite) {
+      const cid = cmapCID(this.cmap, code, len);
+      let gid;
+      if (P instanceof CFFProgram) {
+        if (P.isCID) gid = P.gidByCID(cid);
+        else if (this.cidToGid) gid = this.c2g(cid);
+        else gid = cid;
+      } else if (P instanceof TrueTypeProgram) gid = this.cidToGid ? this.c2g(cid) : cid;
+      else gid = -1;
+      r.cmds = gid >= 0 ? P.glyph(gid) : [];
+      r.fm = P.matrixFor(gid);
+      r.notdef = gid <= 0;
+      const w = this.lookupW(this.w, cid); r.w0 = w ? w[0] : this.dw;
+      if (this.vertical) {
+        const w2 = this.lookupW(this.w2, cid);
+        if (w2) { r.w1 = w2[0]; r.vx = w2[1]; r.vy = w2[2]; }
+        else { r.w1 = this.dw2[1]; r.vx = r.w0 / 2; r.vy = this.dw2[0]; }
+      }
+    } else {
+      const nm = this.enc ? this.enc[code] : null;
+      if (P instanceof TrueTypeProgram) {
+        const g = this.ttGid[code]; r.cmds = P.glyph(g); r.fm = P.fontMatrix; r.notdef = g === 0;
+        if (!this.widths) r.w0 = P.advance(g);
+      } else if (P instanceof CFFProgram) {
+        let g = nm ? P.gidByName(nm) : undefined;
+        if (g === undefined && P.isCID) g = code;
+        if (g === undefined && P.encoding && P.encoding[code]) g = P.gidByName(P.encoding[code]);
+        if (g === undefined) g = 0;
+        r.cmds = P.glyph(g); r.fm = P.matrixFor(g); r.notdef = g === 0;
+      } else if (P instanceof Type1Program) {
+        let c = P.glyphByName(nm);
+        if (!c && P.encoding && P.encoding[code]) c = P.glyphByName(P.encoding[code]);
+        r.cmds = c || []; r.fm = P.fontMatrix; r.notdef = !c;
+      }
+      if (this.widths) {
+        const i = code - this.firstChar;
+        r.w0 = i >= 0 && i < this.widths.length ? this.widths[i] : this.missingWidth;
+      }
+    }
+    if (r.notdef && r.cmds && r.cmds.length === 0) r.notdef = !(code === 32 || code === 0x0003);
+    this.infoCache.set(key, r);
+    return r;
+  }
+  c2g(cid) { const m = this.cidToGid, i = cid * 2; return i + 1 < m.length ? (m[i] << 8) | m[i + 1] : 0; }
+}
+
+/* ---------------- JPEG codec ----------------
+ * decodeJPEG: baseline + progressive Huffman JPEG, 1–4 components, any sampling factors,
+ *   restart intervals. Returns the samples a PDF DCTDecode filter yields (YCbCr→RGB and
+ *   YCCK→CMYK applied as the Adobe marker / ColorTransform say; no CMYK inversion).
+ * encodeJPEG: baseline, 1/3/4 components, no subsampling, standard Huffman tables.
+ */
+class JpegUnsupported extends Error {}
+
+const JPEG_ZIGZAG = (() => {
+  const z = new Int32Array(64); let i = 0;
+  for (let s = 0; s < 15; s++) {
+    if (s % 2) for (let r = Math.max(0, s - 7); r <= Math.min(7, s); r++) z[i++] = r * 8 + (s - r);
+    else for (let r = Math.min(7, s); r >= Math.max(0, s - 7); r--) z[i++] = r * 8 + (s - r);
+  }
+  return z;
+})();
+const JPEG_AAN = [1.0, 1.387039845, 1.306562965, 1.175875602, 1.0, 0.785694958, 0.541196100, 0.275899379];
+
+function jpegHuffTable(counts, vals) {
+  const maxcode = new Int32Array(18).fill(-1), valptr = new Int32Array(17), mincode = new Int32Array(17);
+  const lookup = new Int32Array(512);
+  let code = 0, k = 0;
+  for (let l = 1; l <= 16; l++) {
+    valptr[l] = k; mincode[l] = code;
+    for (let i = 0; i < counts[l - 1]; i++, k++, code++) {
+      if (l <= 9) { const sh = 9 - l, base = code << sh; for (let j = 0; j < (1 << sh); j++) lookup[base + j] = (l << 8) | vals[k]; }
+    }
+    maxcode[l] = counts[l - 1] ? code - 1 : -1;
+    code <<= 1;
+  }
+  return { lookup, maxcode, valptr, mincode, vals };
+}
+
+function decodeJPEG(bytes, opts) {
+  opts = opts || {};
+  const len = bytes.length;
+  if (bytes[0] !== 0xFF || bytes[1] !== 0xD8) throw new Error('不是 JPEG 資料');
+  let pos = 2;
+  const u16 = () => { const v = (bytes[pos] << 8) | bytes[pos + 1]; pos += 2; return v; };
+  const qt = [], dcT = [], acT = [];
+  let frame = null, adobe = null, jfif = false, restart = 0;
+
+  // ---- entropy-coded segment reader ----
+  let buf = 0, cnt = 0, markerHit = false;
+  const fill = () => {
+    while (cnt <= 24) {
+      let b = 0;
+      if (!markerHit && pos < len) {
+        b = bytes[pos];
+        if (b === 0xFF) {
+          const b2 = bytes[pos + 1];
+          if (b2 === 0) pos += 2;
+          else if (b2 === 0xFF) { pos++; continue; }
+          else { markerHit = true; b = 0; }
+        } else pos++;
+      }
+      buf = ((buf << 8) | b) >>> 0; cnt += 8;
+    }
+  };
+  const take = (n) => { cnt -= n; buf = cnt ? buf & ((1 << cnt) - 1) >>> 0 : 0; };
+  const bits = (n) => { if (cnt < n) fill(); const v = (buf >>> (cnt - n)) & ((1 << n) - 1); take(n); return v; };
+  const bit = () => bits(1);
+  const huff = (t) => {
+    if (cnt < 16) fill();
+    const e = t.lookup[(buf >>> (cnt - 9)) & 511];
+    if (e) { take(e >> 8); return e & 255; }
+    for (let l = 10; l <= 16; l++) {
+      const c = (buf >>> (cnt - l)) & ((1 << l) - 1);
+      if (c <= t.maxcode[l]) { take(l); return t.vals[t.valptr[l] + c - t.mincode[l]]; }
+    }
+    throw new Error('JPEG 資料損毀');
+  };
+  const extend = (v, s) => (v < (1 << (s - 1)) ? v - (1 << s) + 1 : v);
+  const receiveExtend = (s) => (s ? extend(bits(s), s) : 0);
+  const resetReader = () => { buf = 0; cnt = 0; markerHit = false; };
+  const findMarker = () => { while (pos < len - 1 && !(bytes[pos] === 0xFF && bytes[pos + 1] !== 0 && bytes[pos + 1] !== 0xFF)) pos++; };
+
+  function decodeScan(comps, ss, se, ah, al) {
+    const prog = frame.progressive;
+    let eobrun = 0;
+    const blockFn = !prog ? baseline : ss === 0 ? (ah === 0 ? dcFirst : dcRefine) : (ah === 0 ? acFirst : acRefine);
+    function baseline(c, off) {
+      const co = c.coef;
+      const t = huff(c.dc); c.pred += receiveExtend(t); co[off] = c.pred;
+      for (let k = 1; k < 64;) {
+        const rs = huff(c.ac), s = rs & 15, r = rs >> 4;
+        if (!s) { if (r < 15) break; k += 16; continue; }
+        k += r; if (k > 63) break;
+        co[off + JPEG_ZIGZAG[k]] = extend(bits(s), s); k++;
+      }
+    }
+    function dcFirst(c, off) { const t = huff(c.dc); c.pred += receiveExtend(t); c.coef[off] = c.pred * (1 << al); }
+    function dcRefine(c, off) { if (bit()) c.coef[off] |= 1 << al; }
+    function acFirst(c, off) {
+      if (eobrun > 0) { eobrun--; return; }
+      const co = c.coef;
+      for (let k = ss; k <= se;) {
+        const rs = huff(c.ac), s = rs & 15, r = rs >> 4;
+        if (!s) {
+          if (r < 15) { eobrun = (1 << r) - 1; if (r) eobrun += bits(r); break; }
+          k += 16; continue;
+        }
+        k += r; if (k > 63) break;
+        co[off + JPEG_ZIGZAG[k]] = extend(bits(s), s) * (1 << al); k++;
+      }
+    }
+    function acRefine(c, off) {
+      const co = c.coef, p1 = 1 << al, m1 = -1 << al;
+      let k = ss;
+      const corr = (z) => { if (bit() && (co[z] & p1) === 0) co[z] += co[z] >= 0 ? p1 : m1; };
+      if (eobrun === 0) {
+        for (; k <= se; k++) {
+          const rs = huff(c.ac); let r = rs >> 4; const s = rs & 15;
+          let val = 0;
+          if (s) val = bit() ? p1 : m1;
+          else if (r !== 15) { eobrun = 1 << r; if (r) eobrun += bits(r); break; }
+          while (k <= se) {
+            const z = off + JPEG_ZIGZAG[k];
+            if (co[z] !== 0) corr(z);
+            else { if (r === 0) break; r--; }
+            k++;
+          }
+          if (val && k <= se) co[off + JPEG_ZIGZAG[k]] = val;
+        }
+      }
+      if (eobrun > 0) {
+        for (; k <= se; k++) { const z = off + JPEG_ZIGZAG[k]; if (co[z] !== 0) corr(z); }
+        eobrun--;
+      }
+    }
+
+    resetReader();
+    for (const c of comps) c.pred = 0;
+    const single = comps.length === 1;
+    const total = single ? comps[0].bpl * comps[0].bpc : frame.mcusX * frame.mcusY;
+    let done = 0;
+    while (done < total) {
+      const upto = restart ? Math.min(total, done + restart) : total;
+      for (; done < upto; done++) {
+        if (single) {
+          const c = comps[0], by = (done / c.bpl) | 0, bx = done - by * c.bpl;
+          blockFn(c, (by * c.bplMcu + bx) * 64);
+        } else {
+          const my = (done / frame.mcusX) | 0, mx = done - my * frame.mcusX;
+          for (const c of comps) {
+            for (let v = 0; v < c.v; v++) for (let h = 0; h < c.h; h++) {
+              blockFn(c, ((my * c.v + v) * c.bplMcu + mx * c.h + h) * 64);
+            }
+          }
+        }
+      }
+      if (done >= total) break;
+      // restart marker
+      resetReader(); findMarker();
+      if (pos < len - 1 && bytes[pos + 1] >= 0xD0 && bytes[pos + 1] <= 0xD7) pos += 2;
+      else break; // corrupt: stop this scan
+      for (const c of comps) c.pred = 0;
+      eobrun = 0;
+    }
+    resetReader(); findMarker();
+  }
+
+  // ---- marker loop ----
+  while (pos < len - 1) {
+    if (bytes[pos] !== 0xFF) { pos++; continue; }
+    const m = bytes[pos + 1];
+    if (m === 0xFF) { pos++; continue; }
+    pos += 2;
+    if (m === 0xD8 || m === 0x01 || m === 0x00 || (m >= 0xD0 && m <= 0xD7)) continue;
+    if (m === 0xD9) break;
+    const segStart = pos, segLen = u16(), segEnd = segStart + segLen;
+    switch (m) {
+      case 0xE0:
+        if (bytes[pos] === 0x4A && bytes[pos + 1] === 0x46 && bytes[pos + 2] === 0x49 && bytes[pos + 3] === 0x46) jfif = true;
+        break;
+      case 0xEE:
+        if (bytes[pos] === 0x41 && bytes[pos + 1] === 0x64 && bytes[pos + 2] === 0x6F && bytes[pos + 3] === 0x62 && bytes[pos + 4] === 0x65) adobe = { transform: bytes[pos + 11] | 0 };
+        break;
+      case 0xDB:
+        while (pos < segEnd) {
+          const pq = bytes[pos] >> 4, tq = bytes[pos] & 15; pos++;
+          const t = new Int32Array(64);
+          for (let k = 0; k < 64; k++) t[JPEG_ZIGZAG[k]] = pq ? u16() : bytes[pos++];
+          qt[tq] = t;
+        }
+        break;
+      case 0xC4:
+        while (pos < segEnd) {
+          const tc = bytes[pos] >> 4, th = bytes[pos] & 15; pos++;
+          const counts = bytes.subarray(pos, pos + 16); pos += 16;
+          let total = 0; for (let i = 0; i < 16; i++) total += counts[i];
+          const vals = bytes.slice(pos, pos + total); pos += total;
+          (tc ? acT : dcT)[th] = jpegHuffTable(counts, vals);
+        }
+        break;
+      case 0xDD: restart = u16(); break;
+      case 0xC0: case 0xC1: case 0xC2: {
+        if (frame) throw new JpegUnsupported('多重畫格 JPEG');
+        const P = bytes[pos++]; if (P !== 8) throw new JpegUnsupported(P + '-bit JPEG');
+        const Y = u16(), X = u16(), nf = bytes[pos++];
+        if (!Y || !X) throw new JpegUnsupported('JPEG 尺寸寫在 DNL（不支援）');
+        const comps = [];
+        for (let i = 0; i < nf; i++) { comps.push({ id: bytes[pos], h: bytes[pos + 1] >> 4 || 1, v: bytes[pos + 1] & 15 || 1, tq: bytes[pos + 2] }); pos += 3; }
+        const hmax = Math.max(...comps.map((c) => c.h)), vmax = Math.max(...comps.map((c) => c.v));
+        const mcusX = Math.ceil(X / (8 * hmax)), mcusY = Math.ceil(Y / (8 * vmax));
+        for (const c of comps) {
+          c.w = Math.ceil(X * c.h / hmax); c.hgt = Math.ceil(Y * c.v / vmax);
+          c.bpl = Math.ceil(c.w / 8); c.bpc = Math.ceil(c.hgt / 8);
+          c.bplMcu = mcusX * c.h; c.bpcMcu = mcusY * c.v;
+          c.coef = new Int16Array(c.bplMcu * c.bpcMcu * 64);
+          c.pred = 0;
+        }
+        frame = { X, Y, comps, hmax, vmax, mcusX, mcusY, progressive: m === 0xC2 };
+        break;
+      }
+      case 0xC3: case 0xC5: case 0xC6: case 0xC7: case 0xCB: case 0xCF:
+        throw new JpegUnsupported('無損／階層式 JPEG');
+      case 0xC9: case 0xCA: case 0xCD: case 0xCE:
+        throw new JpegUnsupported('算術編碼 JPEG');
+      case 0xDA: {
+        if (!frame) throw new Error('JPEG 缺少畫格資訊');
+        const ns = bytes[pos++], comps = [];
+        for (let i = 0; i < ns; i++) {
+          const c = frame.comps.find((x) => x.id === bytes[pos]);
+          if (!c) throw new Error('JPEG 色版錯誤');
+          c.dc = dcT[bytes[pos + 1] >> 4]; c.ac = acT[bytes[pos + 1] & 15]; pos += 2;
+          comps.push(c);
+        }
+        const ss = bytes[pos], se = bytes[pos + 1], ah = bytes[pos + 2] >> 4, al = bytes[pos + 2] & 15;
+        pos = segEnd;
+        for (const c of comps) if ((!frame.progressive || ss === 0) && ah === 0 && !c.dc || ((!frame.progressive || ss > 0) && !c.ac)) throw new Error('JPEG 缺少霍夫曼表');
+        decodeScan(comps, ss, se, ah, al);
+        continue;
+      }
+      default: break;
+    }
+    pos = segEnd;
+  }
+  if (!frame) throw new Error('JPEG 沒有影像資料');
+
+  // ---- dequantize + IDCT into component planes ----
+  const { X, Y, comps, hmax, vmax } = frame;
+  const ws = new Float32Array(64), qf = new Float32Array(64);
+  for (const c of comps) {
+    const q = qt[c.tq]; if (!q) throw new Error('JPEG 缺少量化表');
+    for (let i = 0; i < 64; i++) qf[i] = q[i] * JPEG_AAN[i >> 3] * JPEG_AAN[i & 7];
+    const stride = c.bpl * 8;
+    const plane = new Uint8ClampedArray(stride * c.bpc * 8);
+    for (let by = 0; by < c.bpc; by++) for (let bx = 0; bx < c.bpl; bx++) {
+      jpegIdct(c.coef, (by * c.bplMcu + bx) * 64, qf, ws, plane, by * 8 * stride + bx * 8, stride);
+    }
+    c.plane = plane; c.stride = stride; c.coef = null;
+  }
+
+  // ---- upsample + interleave ----
+  const n = comps.length, out = new Uint8Array(X * Y * n);
+  for (let ci = 0; ci < n; ci++) {
+    const c = comps[ci], P = c.plane, st = c.stride;
+    if (c.h === hmax && c.v === vmax) {
+      for (let y = 0; y < Y; y++) { const r = y * st, o = y * X * n + ci; for (let x = 0; x < X; x++) out[o + x * n] = P[r + x]; }
+      continue;
+    }
+    // centred bilinear (same as libjpeg "fancy" upsampling for 2x)
+    const axis = (N, f, lim) => {
+      const i0 = new Int32Array(N), i1 = new Int32Array(N), fr = new Float32Array(N);
+      for (let x = 0; x < N; x++) {
+        let s = (x + 0.5) * f - 0.5; if (s < 0) s = 0; if (s > lim - 1) s = lim - 1;
+        const a = Math.floor(s); i0[x] = a; i1[x] = Math.min(lim - 1, a + 1); fr[x] = s - a;
+      }
+      return { i0, i1, fr };
+    };
+    const ax = axis(X, c.h / hmax, c.w), ay = axis(Y, c.v / vmax, c.hgt);
+    for (let y = 0; y < Y; y++) {
+      const r0 = ay.i0[y] * st, r1 = ay.i1[y] * st, fy = ay.fr[y], o = y * X * n + ci;
+      for (let x = 0; x < X; x++) {
+        const a = ax.i0[x], b = ax.i1[x], fx = ax.fr[x];
+        const top = P[r0 + a] + (P[r0 + b] - P[r0 + a]) * fx, bot = P[r1 + a] + (P[r1 + b] - P[r1 + a]) * fx;
+        out[o + x * n] = Math.round(top + (bot - top) * fy);
+      }
+    }
+  }
+
+  // ---- colour transform ----
+  let transform;
+  if (adobe) transform = adobe.transform;
+  else if (opts.colorTransform === 0 || opts.colorTransform === 1) transform = opts.colorTransform;
+  else if (n === 3) transform = (comps[0].id === 0x52 && comps[1].id === 0x47 && comps[2].id === 0x42) ? 0 : 1;
+  else transform = 0;
+  if (n === 3 && transform) {
+    for (let i = 0; i < out.length; i += 3) {
+      const y = out[i], cb = out[i + 1] - 128, cr = out[i + 2] - 128;
+      out[i] = clamp255(y + 1.402 * cr); out[i + 1] = clamp255(y - 0.344136 * cb - 0.714136 * cr); out[i + 2] = clamp255(y + 1.772 * cb);
+    }
+  } else if (n === 4 && transform) {
+    for (let i = 0; i < out.length; i += 4) {
+      const y = out[i], cb = out[i + 1] - 128, cr = out[i + 2] - 128;
+      out[i] = 255 - clamp255(y + 1.402 * cr); out[i + 1] = 255 - clamp255(y - 0.344136 * cb - 0.714136 * cr); out[i + 2] = 255 - clamp255(y + 1.772 * cb);
+    }
+  }
+  return { width: X, height: Y, components: n, data: out, adobe: adobe ? { transform: adobe.transform } : null, jfif, progressive: frame.progressive };
+}
+function clamp255(v) { v = Math.round(v); return v < 0 ? 0 : v > 255 ? 255 : v; }
+
+// AAN float IDCT (libjpeg jidctflt); qf = quant × AAN scale; output = value/8 + 128.
+function jpegIdct(co, off, qf, ws, out, o0, stride) {
+  for (let c = 0; c < 8; c++) {
+    const i = off + c;
+    if (!co[i + 8] && !co[i + 16] && !co[i + 24] && !co[i + 32] && !co[i + 40] && !co[i + 48] && !co[i + 56]) {
+      const dc = co[i] * qf[c];
+      ws[c] = dc; ws[8 + c] = dc; ws[16 + c] = dc; ws[24 + c] = dc; ws[32 + c] = dc; ws[40 + c] = dc; ws[48 + c] = dc; ws[56 + c] = dc;
+      continue;
+    }
+    let t0 = co[i] * qf[c], t1 = co[i + 16] * qf[16 + c], t2 = co[i + 32] * qf[32 + c], t3 = co[i + 48] * qf[48 + c];
+    let t10 = t0 + t2, t11 = t0 - t2, t13 = t1 + t3, t12 = (t1 - t3) * 1.414213562 - t13;
+    t0 = t10 + t13; t3 = t10 - t13; t1 = t11 + t12; t2 = t11 - t12;
+    let t4 = co[i + 8] * qf[8 + c], t5 = co[i + 24] * qf[24 + c], t6 = co[i + 40] * qf[40 + c], t7 = co[i + 56] * qf[56 + c];
+    const z13 = t6 + t5, z10 = t6 - t5, z11 = t4 + t7, z12 = t4 - t7;
+    t7 = z11 + z13; t11 = (z11 - z13) * 1.414213562;
+    const z5 = (z10 + z12) * 1.847759065;
+    t10 = 1.082392200 * z12 - z5; t12 = -2.613125930 * z10 + z5;
+    t6 = t12 - t7; t5 = t11 - t6; t4 = t10 + t5;
+    ws[c] = t0 + t7; ws[56 + c] = t0 - t7; ws[8 + c] = t1 + t6; ws[48 + c] = t1 - t6;
+    ws[16 + c] = t2 + t5; ws[40 + c] = t2 - t5; ws[32 + c] = t3 + t4; ws[24 + c] = t3 - t4;
+  }
+  for (let r = 0; r < 8; r++) {
+    const w = r * 8;
+    let t10 = ws[w] + ws[w + 4], t11 = ws[w] - ws[w + 4];
+    const t13 = ws[w + 2] + ws[w + 6]; let t12 = (ws[w + 2] - ws[w + 6]) * 1.414213562 - t13;
+    const t0 = t10 + t13, t3 = t10 - t13, t1 = t11 + t12, t2 = t11 - t12;
+    const z13 = ws[w + 5] + ws[w + 3], z10 = ws[w + 5] - ws[w + 3], z11 = ws[w + 1] + ws[w + 7], z12 = ws[w + 1] - ws[w + 7];
+    const t7 = z11 + z13; t11 = (z11 - z13) * 1.414213562;
+    const z5 = (z10 + z12) * 1.847759065;
+    t10 = 1.082392200 * z12 - z5; t12 = -2.613125930 * z10 + z5;
+    const t6 = t12 - t7, t5 = t11 - t6, t4 = t10 + t5;
+    const o = o0 + r * stride;
+    out[o] = (t0 + t7) * 0.125 + 128; out[o + 7] = (t0 - t7) * 0.125 + 128;
+    out[o + 1] = (t1 + t6) * 0.125 + 128; out[o + 6] = (t1 - t6) * 0.125 + 128;
+    out[o + 2] = (t2 + t5) * 0.125 + 128; out[o + 5] = (t2 - t5) * 0.125 + 128;
+    out[o + 4] = (t3 + t4) * 0.125 + 128; out[o + 3] = (t3 - t4) * 0.125 + 128;
+  }
+}
+
+/* ---- encoder ---- */
+const JPEG_STD = {
+  lumQ: [16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56, 14, 17, 22, 29, 51, 87, 80, 62,
+    18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92, 49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99],
+  chrQ: [17, 18, 24, 47, 99, 99, 99, 99, 18, 21, 26, 66, 99, 99, 99, 99, 24, 26, 56, 99, 99, 99, 99, 99, 47, 66, 99, 99, 99, 99, 99, 99,
+    99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99],
+  dcLumBits: [0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+  dcChrBits: [0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0],
+  dcVals: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+  acLumBits: [0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7d],
+  acLumVals: [
+    0x01, 0x02, 0x03, 0x00, 0x04, 0x11, 0x05, 0x12, 0x21, 0x31, 0x41, 0x06, 0x13, 0x51, 0x61, 0x07, 0x22, 0x71, 0x14, 0x32, 0x81, 0x91, 0xa1, 0x08,
+    0x23, 0x42, 0xb1, 0xc1, 0x15, 0x52, 0xd1, 0xf0, 0x24, 0x33, 0x62, 0x72, 0x82, 0x09, 0x0a, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x25, 0x26, 0x27, 0x28,
+    0x29, 0x2a, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59,
+    0x5a, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6a, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89,
+    0x8a, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9a, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6,
+    0xb7, 0xb8, 0xb9, 0xba, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda, 0xe1, 0xe2,
+    0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa],
+  acChrBits: [0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 0x77],
+  acChrVals: [
+    0x00, 0x01, 0x02, 0x03, 0x11, 0x04, 0x05, 0x21, 0x31, 0x06, 0x12, 0x41, 0x51, 0x07, 0x61, 0x71, 0x13, 0x22, 0x32, 0x81, 0x08, 0x14, 0x42, 0x91,
+    0xa1, 0xb1, 0xc1, 0x09, 0x23, 0x33, 0x52, 0xf0, 0x15, 0x62, 0x72, 0xd1, 0x0a, 0x16, 0x24, 0x34, 0xe1, 0x25, 0xf1, 0x17, 0x18, 0x19, 0x1a, 0x26,
+    0x27, 0x28, 0x29, 0x2a, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58,
+    0x59, 0x5a, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6a, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87,
+    0x88, 0x89, 0x8a, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9a, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xb2, 0xb3, 0xb4,
+    0xb5, 0xb6, 0xb7, 0xb8, 0xb9, 0xba, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda,
+    0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa],
+};
+function jpegEncTable(bitsArr, vals) {
+  const code = new Int32Array(256), size = new Int32Array(256);
+  let c = 0, k = 0;
+  for (let l = 1; l <= 16; l++) { for (let i = 0; i < bitsArr[l - 1]; i++) { code[vals[k]] = c++; size[vals[k]] = l; k++; } c <<= 1; }
+  return { code, size };
+}
+function jpegQuant(base, quality) {
+  quality = Math.max(1, Math.min(100, Math.round(quality)));
+  const scale = quality < 50 ? 5000 / quality : 200 - quality * 2;
+  return base.map((v) => Math.max(1, Math.min(255, Math.floor((v * scale + 50) / 100))));
+}
+
+// data: interleaved samples (n = 1, 3 or 4). opts: { quality (1–100), adobe (write APP14), tick }
+async function encodeJPEG(data, w, h, n, opts) {
+  opts = opts || {};
+  const quality = opts.quality || 92;
+  const ycck = n === 4 && !!opts.ycck; // Adobe YCCK (CMY inverted → YCbCr, K kept); implies an Adobe marker
+  const ycc = n === 3 || ycck;
+  if (ycck) opts = Object.assign({}, opts, { adobe: true });
+  const qtabs = [jpegQuant(JPEG_STD.lumQ, quality)];
+  if (ycc) qtabs.push(jpegQuant(JPEG_STD.chrQ, quality));
+  const fd = qtabs.map((q) => { const f = new Float32Array(64); for (let i = 0; i < 64; i++) f[i] = 1 / (q[i] * JPEG_AAN[i >> 3] * JPEG_AAN[i & 7] * 8); return f; });
+  const dcL = jpegEncTable(JPEG_STD.dcLumBits, JPEG_STD.dcVals), acL = jpegEncTable(JPEG_STD.acLumBits, JPEG_STD.acLumVals);
+  const dcC = jpegEncTable(JPEG_STD.dcChrBits, JPEG_STD.dcVals), acC = jpegEncTable(JPEG_STD.acChrBits, JPEG_STD.acChrVals);
+
+  let out = new Uint8Array(Math.max(1 << 16, (w * h * n) >> 2)), op = 0;
+  const grow = (need) => { if (op + need > out.length) { const o2 = new Uint8Array(Math.max(out.length * 2, op + need + 65536)); o2.set(out.subarray(0, op)); out = o2; } };
+  const b8 = (v) => { out[op++] = v; };
+  const b16 = (v) => { out[op++] = v >> 8; out[op++] = v & 255; };
+  grow(2048);
+  b16(0xFFD8);
+  // Mirror the source: an Adobe APP14 marker (transform 1 = YCbCr, 0 = none) only if the source had one,
+  // since some readers key CMYK handling off its presence. JFIF only covers 1 or 3 components.
+  if (opts.adobe) {
+    b16(0xFFEE); b16(14); for (const ch of 'Adobe') b8(ch.charCodeAt(0)); b16(100); b16(0); b16(0); b8(ycck ? 2 : ycc ? 1 : 0);
+  } else if (n !== 4) {
+    b16(0xFFE0); b16(16); for (const ch of 'JFIF') b8(ch.charCodeAt(0)); b8(0); b16(0x0101); b8(0); b16(1); b16(1); b8(0); b8(0);
+  }
+  for (let t = 0; t < qtabs.length; t++) { b16(0xFFDB); b16(67); b8(t); for (let k = 0; k < 64; k++) b8(qtabs[t][JPEG_ZIGZAG[k]]); }
+  b16(0xFFC0); b16(8 + 3 * n); b8(8); b16(h); b16(w); b8(n);
+  const chroma = (i) => ycc && (i === 1 || i === 2);
+  for (let i = 0; i < n; i++) { b8(i + 1); b8(0x11); b8(chroma(i) ? 1 : 0); }
+  const dht = (cls, id, bitsArr, vals) => { b16(0xFFC4); b16(3 + 16 + vals.length); b8((cls << 4) | id); for (const x of bitsArr) b8(x); for (const x of vals) b8(x); };
+  dht(0, 0, JPEG_STD.dcLumBits, JPEG_STD.dcVals); dht(1, 0, JPEG_STD.acLumBits, JPEG_STD.acLumVals);
+  if (ycc) { dht(0, 1, JPEG_STD.dcChrBits, JPEG_STD.dcVals); dht(1, 1, JPEG_STD.acChrBits, JPEG_STD.acChrVals); }
+  b16(0xFFDA); b16(6 + 2 * n); b8(n);
+  for (let i = 0; i < n; i++) { b8(i + 1); b8(chroma(i) ? 0x11 : 0x00); }
+  b8(0); b8(63); b8(0);
+
+  let bb = 0, bc = 0;
+  const put = (code, size) => {
+    bb = (bb << size) | code; bc += size;
+    while (bc >= 8) { const v = (bb >> (bc - 8)) & 255; out[op++] = v; if (v === 0xFF) out[op++] = 0; bc -= 8; }
+    bb &= (1 << bc) - 1;
+  };
+  const cat = (v) => { v = v < 0 ? -v : v; let s = 0; while (v) { s++; v >>= 1; } return s; };
+  const blk = new Float32Array(64), q = new Int32Array(64);
+  const preds = new Int32Array(n);
+  const tabsFor = (ci) => (chroma(ci) ? [dcC, acC, fd[1]] : [dcL, acL, fd[0]]);
+  const ctabs = []; for (let ci = 0; ci < n; ci++) ctabs.push(tabsFor(ci));
+
+  const bw = Math.ceil(w / 8), bh = Math.ceil(h / 8);
+  for (let by = 0; by < bh; by++) {
+    grow(bw * n * 640 + 1024); // worst case ~26 bits per coefficient, doubled by 0xFF stuffing
+    for (let bx = 0; bx < bw; bx++) {
+      for (let ci = 0; ci < n; ci++) {
+        // gather 8x8 (edge replicated), level shift
+        for (let y = 0; y < 8; y++) {
+          const sy = Math.min(h - 1, by * 8 + y), row = sy * w;
+          for (let x = 0; x < 8; x++) {
+            const p = (row + Math.min(w - 1, bx * 8 + x)) * n;
+            let v;
+            if (!ycc || ci === 3) v = data[p + ci];
+            else {
+              let r = data[p], g = data[p + 1], b = data[p + 2];
+              if (ycck) { r = 255 - r; g = 255 - g; b = 255 - b; }
+              v = ci === 0 ? 0.299 * r + 0.587 * g + 0.114 * b : ci === 1 ? -0.168736 * r - 0.331264 * g + 0.5 * b + 128 : 0.5 * r - 0.418688 * g - 0.081312 * b + 128;
+            }
+            blk[y * 8 + x] = v - 128;
+          }
+        }
+        jpegFdct(blk);
+        const [dct, act, f] = ctabs[ci];
+        for (let i = 0; i < 64; i++) q[i] = Math.round(blk[i] * f[i]);
+        // DC
+        const diff = q[0] - preds[ci]; preds[ci] = q[0];
+        const s0 = cat(diff); put(dct.code[s0], dct.size[s0]);
+        if (s0) put(diff < 0 ? (diff - 1) & ((1 << s0) - 1) : diff, s0);
+        // AC
+        let run = 0;
+        for (let k = 1; k < 64; k++) {
+          const v = q[JPEG_ZIGZAG[k]];
+          if (!v) { run++; continue; }
+          while (run > 15) { put(act.code[0xF0], act.size[0xF0]); run -= 16; }
+          const s = cat(v), sym = (run << 4) | s;
+          put(act.code[sym], act.size[sym]);
+          put(v < 0 ? (v - 1) & ((1 << s) - 1) : v, s);
+          run = 0;
+        }
+        if (run) put(act.code[0], act.size[0]);
+      }
+    }
+    if (opts.tick && (by & 31) === 31) await opts.tick();
+  }
+  if (bc) put((1 << (8 - bc)) - 1, 8 - bc);
+  grow(2); b16(0xFFD9);
+  return out.slice(0, op);
+}
+
+// AAN float FDCT (libjpeg jfdctflt); output scaled by 8 × AAN factors (folded into quant divisors).
+function jpegFdct(d) {
+  for (let p = 0; p < 64; p += 8) {
+    const t0 = d[p] + d[p + 7], t7 = d[p] - d[p + 7], t1 = d[p + 1] + d[p + 6], t6 = d[p + 1] - d[p + 6];
+    const t2 = d[p + 2] + d[p + 5], t5 = d[p + 2] - d[p + 5], t3 = d[p + 3] + d[p + 4], t4 = d[p + 3] - d[p + 4];
+    let t10 = t0 + t3; const t13 = t0 - t3; let t11 = t1 + t2; let t12 = t1 - t2;
+    d[p] = t10 + t11; d[p + 4] = t10 - t11;
+    const z1 = (t12 + t13) * 0.707106781; d[p + 2] = t13 + z1; d[p + 6] = t13 - z1;
+    t10 = t4 + t5; t11 = t5 + t6; t12 = t6 + t7;
+    const z5 = (t10 - t12) * 0.382683433, z2 = 0.541196100 * t10 + z5, z4 = 1.306562965 * t12 + z5, z3 = t11 * 0.707106781;
+    const z11 = t7 + z3, z13 = t7 - z3;
+    d[p + 5] = z13 + z2; d[p + 3] = z13 - z2; d[p + 1] = z11 + z4; d[p + 7] = z11 - z4;
+  }
+  for (let p = 0; p < 8; p++) {
+    const t0 = d[p] + d[p + 56], t7 = d[p] - d[p + 56], t1 = d[p + 8] + d[p + 48], t6 = d[p + 8] - d[p + 48];
+    const t2 = d[p + 16] + d[p + 40], t5 = d[p + 16] - d[p + 40], t3 = d[p + 24] + d[p + 32], t4 = d[p + 24] - d[p + 32];
+    let t10 = t0 + t3; const t13 = t0 - t3; let t11 = t1 + t2; let t12 = t1 - t2;
+    d[p] = t10 + t11; d[p + 32] = t10 - t11;
+    const z1 = (t12 + t13) * 0.707106781; d[p + 16] = t13 + z1; d[p + 48] = t13 - z1;
+    t10 = t4 + t5; t11 = t5 + t6; t12 = t6 + t7;
+    const z5 = (t10 - t12) * 0.382683433, z2 = 0.541196100 * t10 + z5, z4 = 1.306562965 * t12 + z5, z3 = t11 * 0.707106781;
+    const z11 = t7 + z3, z13 = t7 - z3;
+    d[p + 40] = z13 + z2; d[p + 24] = z13 - z2; d[p + 8] = z11 + z4; d[p + 56] = z11 - z4;
+  }
+}
+
+/* ===================================================================
+ * OutlineCore — part 3: text → outlines, image resampling, pipeline
+ * =================================================================== */
+
+const TEXT_STATE_OPS = new Set(['Tc', 'Tw', 'Tz', 'TL', 'Tf', 'Tr', 'Ts']);
+const TEXT_POS_OPS = new Set(['Tm', 'Td', 'TD', 'T*']);
+const SHOW_OPS = new Set(['Tj', 'TJ', "'", '"']);
+const COORD_DEC = 4;
+
+function convertContent(bytes, fontLookup) {
+  const ops = parseContentOps(bytes);
+  const argName = (x) => (x instanceof PDFName ? x.name : null);
+  const fontOK = (nm) => { const fi = fontLookup(nm); return !!(fi && fi.ok); };
+
+  // pass 1: decide which BT…ET blocks can be converted
+  const blockOK = new Map(), blockInherit = new Map();
+  let hasText = false;
+  {
+    let font = null; const st = []; let bt = -1, ok = true, sawTf = false, inh = false;
+    for (let i = 0; i < ops.length; i++) {
+      const op = ops[i].op;
+      if (op === 'q') st.push(font);
+      else if (op === 'Q') { if (st.length) font = st.pop(); }
+      else if (op === 'Tf') { font = argName(ops[i].args[0]); if (bt >= 0) sawTf = true; }
+      else if (op === 'BT') { bt = i; ok = true; sawTf = false; inh = false; }
+      else if (op === 'ET') { if (bt >= 0) { blockOK.set(bt, ok); blockInherit.set(bt, inh); } bt = -1; }
+      else if (SHOW_OPS.has(op)) { hasText = true; if (!fontOK(font)) ok = false; if (bt >= 0 && !sawTf) inh = true; }
+    }
+    if (bt >= 0) { blockOK.set(bt, ok); blockInherit.set(bt, inh); }
+  }
+  if (!hasText) return { changed: false, glyphs: 0 };
+
+  // pass 2: rewrite
+  const out = []; let glyphs = 0;
+  let ts = { font: null, size: 0, Tc: 0, Tw: 0, Th: 1, TL: 0, Tr: 0, Ts: 0 };
+  const gst = [];
+  let Tm = IDENT.slice(), Tlm = IDENT.slice();
+  let inBT = false, conv = false, clip = [];
+  const raw = (o) => out.push(bytes.subarray(o.s, o.e), NL);
+  const emit = (s) => out.push(toBytes(s));
+  const f = (v) => fmtNum(v, 6);
+  const newline = () => { Tlm = mul([1, 0, 0, 1, 0, -ts.TL], Tlm); Tm = Tlm.slice(); };
+
+  const showString = (fi, sb, paths) => {
+    for (const { code, len } of fi.decode(sb)) {
+      const g = fi.info(code, len);
+      const fs = ts.size, th = ts.Th;
+      const tsm = fi.vertical
+        ? [fs * th, 0, 0, fs, -g.vx / 1000 * fs * th, -g.vy / 1000 * fs + ts.Ts]
+        : [fs * th, 0, 0, fs, 0, ts.Ts];
+      if (g.cmds && g.cmds.length) {
+        paths.push(cmdsToPDF(g.cmds, mul(mul(g.fm, tsm), Tm), COORD_DEC));
+        fi.glyphCount++; glyphs++;
+      }
+      if (g.notdef) fi.notdefCount++;
+      const sp = (len === 1 && code === 32) ? ts.Tw : 0;
+      if (!fi.vertical) {
+        const tx = (g.w0 / 1000 * fs + ts.Tc + sp) * th;
+        Tm = [Tm[0], Tm[1], Tm[2], Tm[3], tx * Tm[0] + Tm[4], tx * Tm[1] + Tm[5]];
+      } else {
+        const ty = g.w1 / 1000 * fs + ts.Tc + sp;
+        Tm = [Tm[0], Tm[1], Tm[2], Tm[3], ty * Tm[2] + Tm[4], ty * Tm[3] + Tm[5]];
+      }
+    }
+  };
+  const adjust = (fi, n) => {
+    if (fi && fi.vertical) { const ty = -n / 1000 * ts.size; Tm = [Tm[0], Tm[1], Tm[2], Tm[3], ty * Tm[2] + Tm[4], ty * Tm[3] + Tm[5]]; }
+    else { const tx = -n / 1000 * ts.size * ts.Th; Tm = [Tm[0], Tm[1], Tm[2], Tm[3], tx * Tm[0] + Tm[4], tx * Tm[1] + Tm[5]]; }
+  };
+
+  for (let i = 0; i < ops.length; i++) {
+    const o = ops[i], op = o.op, a = o.args;
+    if (op === 'BT') {
+      inBT = true; conv = blockOK.get(i) !== false; Tm = IDENT.slice(); Tlm = IDENT.slice(); clip = [];
+      if (conv) continue;
+      raw(o);
+      let pre = `${f(ts.Tc)} Tc ${f(ts.Tw)} Tw ${f(ts.Th * 100)} Tz ${f(ts.TL)} TL ${ts.Tr} Tr ${f(ts.Ts)} Ts`;
+      if (blockInherit.get(i) && ts.font !== null) pre = nameToPDF(ts.font) + ' ' + f(ts.size) + ' Tf ' + pre;
+      emit(pre + '\n');
+      continue;
+    }
+    if (op === 'ET') {
+      if (inBT && conv) { if (clip.length) emit(clip.join('\n') + '\nW n\n'); }
+      else raw(o);
+      inBT = false; conv = false; clip = [];
+      continue;
+    }
+    if (op === 'q') { gst.push(Object.assign({}, ts)); raw(o); continue; }
+    if (op === 'Q') { if (gst.length) ts = gst.pop(); raw(o); continue; }
+    if (TEXT_STATE_OPS.has(op)) {
+      switch (op) {
+        case 'Tc': ts.Tc = num(a[0]); break;
+        case 'Tw': ts.Tw = num(a[0]); break;
+        case 'Tz': ts.Th = num(a[0], 100) / 100; break;
+        case 'TL': ts.TL = num(a[0]); break;
+        case 'Tf': ts.font = argName(a[0]); ts.size = num(a[1]); break;
+        case 'Tr': ts.Tr = num(a[0]) | 0; break;
+        case 'Ts': ts.Ts = num(a[0]); break;
+      }
+      if (inBT && !conv) raw(o);
+      continue;
+    }
+    if (TEXT_POS_OPS.has(op)) {
+      if (op === 'Tm' && a.length >= 6) { Tlm = a.slice(0, 6).map((v) => num(v)); Tm = Tlm.slice(); }
+      else if (op === 'Td' || op === 'TD') {
+        if (op === 'TD') ts.TL = -num(a[1]);
+        Tlm = mul([1, 0, 0, 1, num(a[0]), num(a[1])], Tlm); Tm = Tlm.slice();
+      } else if (op === 'T*') newline();
+      if (inBT && !conv) raw(o);
+      continue;
+    }
+    if (SHOW_OPS.has(op)) {
+      const fi = fontLookup(ts.font);
+      if (op === "'") newline();
+      if (op === '"') { ts.Tw = num(a[0]); ts.Tc = num(a[1]); newline(); }
+      const convertThis = inBT ? conv : !!(fi && fi.ok);
+      if (!convertThis) { if (fi) fi.keptUses++; raw(o); continue; }
+      const items = op === 'TJ' ? (Array.isArray(a[0]) ? a[0] : []) : [op === '"' ? a[2] : a[0]];
+      const paths = [];
+      for (const it of items) {
+        if (it instanceof PDFString) showString(fi, it.bytes, paths);
+        else if (typeof it === 'number') adjust(fi, it);
+      }
+      if (paths.length) {
+        const body = paths.join('\n'); const m = ts.Tr;
+        if (m === 0 || m === 4) emit(body + '\nf\n');
+        else if (m === 1 || m === 5) emit(body + '\nS\n');
+        else if (m === 2 || m === 6) emit(body + '\nB\n');
+        if (m >= 4) clip.push(body);
+      }
+      continue;
+    }
+    raw(o);
+  }
+  return { changed: true, bytes: concatBytes(out), glyphs };
+}
+const NL = new Uint8Array([10]);
+
+/* ---------------- image resampling ---------------- */
+function csInfo(doc, cs) {
+  cs = doc.resolve(cs);
+  const byName = (n) => {
+    switch (n) {
+      case 'DeviceGray': case 'CalGray': case 'G': return { n: 1 };
+      case 'DeviceRGB': case 'CalRGB': case 'RGB': case 'Lab': return { n: 3 };
+      case 'DeviceCMYK': case 'CMYK': return { n: 4 };
+      default: return null;
+    }
+  };
+  if (cs instanceof PDFName) return byName(cs.name);
+  if (Array.isArray(cs) && cs.length) {
+    const fam = doc.resolve(cs[0]); const fn = fam instanceof PDFName ? fam.name : '';
+    if (fn === 'ICCBased') {
+      const s = doc.resolve(cs[1]);
+      const n = s instanceof PDFStream ? num(doc.resolve(s.dict.get('N')), 0) : 0;
+      if (n) return { n };
+      return s instanceof PDFStream ? csInfo(doc, s.dict.get('Alternate')) : null;
+    }
+    if (fn === 'Indexed' || fn === 'I') {
+      const base = csInfo(doc, cs[1]);
+      const hival = num(doc.resolve(cs[2]));
+      let lk = doc.resolve(cs[3]);
+      lk = lk instanceof PDFStream ? doc.decode(lk) : lk instanceof PDFString ? lk.bytes : null;
+      if (!base || base.indexed || !lk) return null;
+      return { n: 1, indexed: true, base, baseCS: cs[1], hival, lookup: lk };
+    }
+    if (fn === 'Separation') return { n: 1 };
+    if (fn === 'DeviceN') { const names = doc.resolve(cs[1]); return Array.isArray(names) ? { n: names.length } : null; }
+    if (fn === 'CalRGB' || fn === 'Lab') return { n: 3 };
+    if (fn === 'CalGray') return { n: 1 };
+    return byName(fn);
+  }
+  return null;
+}
+
+async function decodeImagePixels(doc, st, hooks) {
+  const d = st.dict;
+  const W = num(doc.resolve(d.get('Width'))), H = num(doc.resolve(d.get('Height')));
+  if (!W || !H) throw new Skip('圖片尺寸不明');
+  if (doc.resolve(d.get('ImageMask')) === true) throw new Skip('單色遮色片');
+  const bpc = num(doc.resolve(d.get('BitsPerComponent')), 8);
+  if (bpc !== 8) throw new Skip(bpc + '-bit 圖片');
+  const cs = csInfo(doc, d.get('ColorSpace'));
+  if (!cs) throw new Skip('特殊色彩空間');
+  const { filters, parms } = doc.filterList(d);
+  const last = filters[filters.length - 1];
+  if (last === 'DCTDecode' || last === 'DCT') {
+    if (cs.n !== 1 && cs.n !== 3 && cs.n !== 4) throw new Skip('特殊 JPEG');
+    let jb = st.raw;
+    for (let i = 0; i < filters.length - 1; i++) jb = applyFilterSync(filters[i], jb, parms[i], doc);
+    const p = parms[filters.length - 1];
+    const ctv = p instanceof PDFDict ? doc.resolve(p.get('ColorTransform')) : null;
+    let img;
+    try {
+      // Own decoder: yields exactly the samples the PDF filter defines (CMYK stays CMYK, no colour management).
+      img = decodeJPEG(jb, { colorTransform: typeof ctv === 'number' ? ctv : undefined });
+    } catch (e) {
+      if (!(e instanceof JpegUnsupported) || cs.n === 4 || !hooks || !hooks.decodeJpeg) throw new Skip(e.message || 'JPEG 解碼失敗');
+      const bi = await hooks.decodeJpeg(jb); // browser fallback (e.g. arithmetic-coded RGB/gray)
+      const out = new Uint8Array(bi.width * bi.height * cs.n), src = bi.data;
+      for (let i = 0; i < bi.width * bi.height; i++) for (let k = 0; k < cs.n; k++) out[i * cs.n + k] = src[i * 4 + k];
+      img = { width: bi.width, height: bi.height, components: cs.n, data: out, adobe: null };
+    }
+    if (img.width !== W || img.height !== H) throw new Skip('JPEG 尺寸不符');
+    if (img.components !== cs.n) throw new Skip('JPEG 色版數和色彩空間不符');
+    return { data: img.data, cs, W, H, jpeg: { adobe: !!img.adobe } };
+  }
+  for (const fl of filters) if (IMAGE_FILTERS.has(fl)) throw new Skip(fl.replace('Decode', '') + ' 格式圖片');
+  const data = await doc.decodeAsync(st);
+  const need = W * H * cs.n;
+  if (data.length < need) throw new Skip('圖片資料不完整');
+  return { data: data.subarray(0, need), cs, W, H, jpeg: false };
+}
+
+function cubicW(x) {
+  x = Math.abs(x);
+  if (x < 1) return (1.5 * x - 2.5) * x * x + 1;
+  if (x < 2) return ((-0.5 * x + 2.5) * x - 4) * x + 2;
+  return 0;
+}
+function kernel(sn, dn) {
+  const scale = dn / sn, fs = scale < 1 ? scale : 1, sup = 2 / fs;
+  const count = new Int32Array(dn), off = new Int32Array(dn); const idx = [], w = [];
+  for (let i = 0; i < dn; i++) {
+    const c = (i + 0.5) / scale - 0.5;
+    const lo = Math.floor(c - sup) + 1, hi = Math.floor(c + sup);
+    off[i] = idx.length; let sum = 0; const s0 = idx.length;
+    for (let j = lo; j <= hi; j++) {
+      const wt = cubicW((j - c) * fs); if (wt === 0) continue;
+      idx.push(Math.min(sn - 1, Math.max(0, j))); w.push(wt); sum += wt;
+    }
+    if (sum) for (let k = s0; k < idx.length; k++) w[k] /= sum;
+    count[i] = idx.length - s0;
+  }
+  return { count, off, idx: Int32Array.from(idx), w: Float32Array.from(w) };
+}
+async function resample(src, sw, sh, n, dw, dh, tick) {
+  const kx = kernel(sw, dw), ky = kernel(sh, dh);
+  const tmp = new Uint8ClampedArray(dw * sh * n);
+  for (let y = 0; y < sh; y++) {
+    const sr = y * sw * n, tr = y * dw * n;
+    for (let x = 0; x < dw; x++) {
+      const cnt = kx.count[x], o = kx.off[x];
+      for (let c = 0; c < n; c++) {
+        let acc = 0;
+        for (let k = 0; k < cnt; k++) acc += src[sr + kx.idx[o + k] * n + c] * kx.w[o + k];
+        tmp[tr + x * n + c] = acc;
+      }
+    }
+    if (tick && (y & 255) === 0) await tick();
+  }
+  const dst = new Uint8ClampedArray(dw * dh * n); const rowLen = dw * n;
+  for (let y = 0; y < dh; y++) {
+    const cnt = ky.count[y], o = ky.off[y], dr = y * rowLen;
+    for (let i = 0; i < rowLen; i++) {
+      let acc = 0;
+      for (let k = 0; k < cnt; k++) acc += tmp[ky.idx[o + k] * rowLen + i] * ky.w[o + k];
+      dst[dr + i] = acc;
+    }
+    if (tick && (y & 255) === 0) await tick();
+  }
+  return new Uint8Array(dst.buffer);
+}
+
+async function resampleImage(doc, st, newW, newH, hooks, opts, smDone, tick) {
+  const d = st.dict;
+  const px = await decodeImagePixels(doc, st, hooks);
+  const { W, H } = px; let n = px.cs.n, data = px.data, csOverride = null;
+  if (px.cs.indexed) {
+    const bn = px.cs.base.n, lk = px.cs.lookup, hv = px.cs.hival;
+    const ex = new Uint8Array(W * H * bn);
+    for (let i = 0; i < W * H; i++) { const ix = Math.min(data[i], hv) * bn; for (let k = 0; k < bn; k++) ex[i * bn + k] = lk[ix + k] || 0; }
+    data = ex; n = bn; csOverride = px.cs.baseCS;
+  }
+  if (d.has('Decode') && !px.cs.indexed) { /* linear decode arrays survive resampling */ }
+  let sm = doc.resolve(d.get('SMask')), alpha = null, aw = 0, ah = 0;
+  if (sm instanceof PDFStream && !smDone.has(sm)) {
+    try { const sp = await decodeImagePixels(doc, sm, hooks); if (sp.cs.n === 1) { alpha = sp.data; aw = sp.W; ah = sp.H; } } catch (e) { alpha = null; }
+  }
+  const premul = alpha && aw === W && ah === H && !sm.dict.has('Matte') && !sm.dict.has('Decode');
+  if (premul) {
+    const pm = new Uint8Array(data.length);
+    for (let i = 0; i < W * H; i++) { const a = alpha[i]; for (let k = 0; k < n; k++) pm[i * n + k] = Math.round(data[i * n + k] * a / 255); }
+    data = pm;
+  }
+  let out = await resample(data, W, H, n, newW, newH, tick);
+  let aout = null;
+  if (alpha) aout = await resample(alpha, aw, ah, 1, newW, newH, tick);
+  if (premul) {
+    for (let i = 0; i < newW * newH; i++) {
+      const a = aout[i];
+      if (a === 0) { for (let k = 0; k < n; k++) out[i * n + k] = 0; }
+      else if (a < 255) for (let k = 0; k < n; k++) { const v = Math.round(out[i * n + k] * 255 / a); out[i * n + k] = v > 255 ? 255 : v; }
+    }
+  }
+  let encoded = null;
+  if (px.jpeg && !csOverride) {
+    // Re-encode as JPEG with the same components (gray / RGB / CMYK); /Decode stays valid because the
+    // samples keep their meaning. DecodeParms (ColorTransform) is dropped: the new stream is self-describing.
+    encoded = await encodeJPEG(out, newW, newH, n, { quality: Math.round((opts.jpegQuality || 0.92) * 100), adobe: px.jpeg.adobe, tick });
+  }
+  if (encoded) { st.newEncoded = encoded; d.set('Filter', N('DCTDecode')); d.delete('DecodeParms'); d.delete('DP'); }
+  else { st.newData = out; }
+  st._decoded = null;
+  d.set('Width', newW); d.set('Height', newH); d.delete('DL');
+  if (csOverride) { d.set('ColorSpace', csOverride); d.delete('Decode'); }
+  if (aout) {
+    sm.newData = aout; sm.newEncoded = null; sm._decoded = null;
+    sm.dict.set('Width', newW); sm.dict.set('Height', newH); sm.dict.delete('DL');
+    smDone.add(sm);
+  }
+  return { encodedAs: encoded ? 'JPEG' : 'Flate' };
+}
+
+/* ---------------- pipeline ---------------- */
+// Yield to the event loop. MessageChannel is not throttled in background tabs (setTimeout is).
+const yieldNow = (() => {
+  if (typeof MessageChannel !== 'function') return () => new Promise((r) => setTimeout(r, 0));
+  const waiting = [];
+  let ch = null;
+  return () => new Promise((r) => {
+    if (!ch) {
+      ch = new MessageChannel();
+      ch.port1.onmessage = () => {
+        const f = waiting.shift();
+        if (!waiting.length && ch.port1.unref) ch.port1.unref(); // Node: don't keep the process alive when idle
+        if (f) f();
+      };
+    }
+    if (ch.port1.ref) ch.port1.ref();
+    waiting.push(r);
+    ch.port2.postMessage(0);
+  });
+})();
+async function processPDF(input, opts, hooks) {
+  opts = Object.assign({ dpi: 300, dpiMode: 'up', jpegQuality: 0.92, stripAI: true }, opts || {});
+  hooks = hooks || {};
+  const progress = async (msg) => { if (hooks.progress) await hooks.progress(msg); };
+  const tick = yieldNow;
+  await progress('讀取 PDF…');
+  const doc = new PDFDoc(input);
+  if (doc.trailer.get('Encrypt')) throw new Error('這個 PDF 有加密保護，請先在 Acrobat 移除保護（另存為無密碼版本）後再轉換');
+  const pages = doc.getPages();
+  if (!pages.length) throw new Error('PDF 裡沒有頁面');
+
+  const report = { pages: [], fonts: [], images: [], glyphs: 0, warnings: [], removedAIData: false, pageCount: pages.length };
+
+  for (const pg of pages) {
+    let box = doc.resolve(pg.inh.CropBox) || doc.resolve(pg.inh.MediaBox);
+    box = Array.isArray(box) ? box.map((v) => num(doc.resolve(v))) : [0, 0, 612, 792];
+    const uu = num(doc.resolve(pg.dict.get('UserUnit')), 1);
+    report.pages.push({ wCm: Math.abs(box[2] - box[0]) * uu / 72 * 2.54, hCm: Math.abs(box[3] - box[1]) * uu / 72 * 2.54 });
+  }
+
+  // Illustrator private data: drop so Illustrator reads the (outlined) PDF content
+  if (opts.stripAI) {
+    for (const pg of pages) {
+      const pi = doc.resolve(pg.dict.get('PieceInfo'));
+      if (pi instanceof PDFDict && pi.has('Illustrator')) { pg.dict.delete('PieceInfo'); report.removedAIData = true; }
+    }
+  }
+
+  /* ---- fonts ---- */
+  const fontByRef = new Map(); const fontByDict = new Map(); const fontsSeen = [];
+  const getFont = (ref) => {
+    const key = ref instanceof PDFRef ? ref.num : null;
+    if (key !== null && fontByRef.has(key)) return fontByRef.get(key);
+    const dict = doc.resolve(ref);
+    if (!(dict instanceof PDFDict)) return null;
+    if (fontByDict.has(dict)) return fontByDict.get(dict);
+    const fi = new FontInfo(doc, dict);
+    if (key !== null) fontByRef.set(key, fi);
+    fontByDict.set(dict, fi); fontsSeen.push(fi);
+    return fi;
+  };
+  const prefetchFonts = async (res) => {
+    const fd = doc.resolve(res && res.get('Font'));
+    if (!(fd instanceof PDFDict)) return;
+    for (const ref of fd.map.values()) {
+      const f = doc.resolve(ref); if (!(f instanceof PDFDict)) continue;
+      let desc = doc.resolve(f.get('FontDescriptor'));
+      if (!desc) { const df = doc.resolve(f.get('DescendantFonts')); const d0 = Array.isArray(df) ? doc.resolve(df[0]) : null; desc = d0 instanceof PDFDict ? doc.resolve(d0.get('FontDescriptor')) : null; }
+      if (!(desc instanceof PDFDict)) continue;
+      for (const k of ['FontFile2', 'FontFile3', 'FontFile']) {
+        const s = doc.resolve(desc.get(k));
+        if (s instanceof PDFStream && !s._decoded) { try { await doc.decodeAsync(s); } catch (e) { /* reported later */ } }
+      }
+    }
+  };
+  const lookupFor = (res) => {
+    const fd = doc.resolve(res && res.get('Font'));
+    const cache = new Map();
+    return (name) => {
+      if (name == null || !(fd instanceof PDFDict)) return null;
+      if (cache.has(name)) return cache.get(name);
+      const ref = fd.get(name); const fi = ref === undefined ? null : getFont(ref);
+      cache.set(name, fi); return fi;
+    };
+  };
+
+  /* ---- convert all content streams ---- */
+  await progress('把文字轉成外框…');
+  const resUsed = new Set(); const doneStreams = new Set();
+  const convertHolder = async (data, res) => {
+    if (res) { resUsed.add(res); await prefetchFonts(res); }
+    const r = convertContent(data, lookupFor(res));
+    report.glyphs += r.glyphs || 0;
+    return r;
+  };
+  const walkRes = async (res, depth) => {
+    if (!(res instanceof PDFDict) || depth > 30) return;
+    const xo = doc.resolve(res.get('XObject'));
+    if (xo instanceof PDFDict) {
+      for (const ref of xo.map.values()) {
+        const x = doc.resolve(ref);
+        if (!(x instanceof PDFStream) || doneStreams.has(x)) continue;
+        if (!isName(doc.resolve(x.dict.get('Subtype')), 'Form')) continue;
+        doneStreams.add(x);
+        await handleForm(x, res, depth);
+      }
+    }
+    const pat = doc.resolve(res.get('Pattern'));
+    if (pat instanceof PDFDict) {
+      for (const ref of pat.map.values()) {
+        const p = doc.resolve(ref);
+        if (!(p instanceof PDFStream) || doneStreams.has(p)) continue;
+        if (num(doc.resolve(p.dict.get('PatternType'))) !== 1) continue;
+        doneStreams.add(p);
+        await handleForm(p, res, depth);
+      }
+    }
+  };
+  const handleForm = async (x, parentRes, depth) => {
+    const fres = doc.resolve(x.dict.get('Resources'));
+    const res = fres instanceof PDFDict ? fres : parentRes;
+    let data;
+    try { data = doc.decode(x); } catch (e) { report.warnings.push('有一段內容無法解碼，已保留原樣'); return; }
+    const r = await convertHolder(data, res);
+    if (r.changed) x.newData = r.bytes;
+    await walkRes(res, depth + 1);
+  };
+  for (let pi = 0; pi < pages.length; pi++) {
+    const pg = pages[pi];
+    if (pages.length > 1) await progress(`把文字轉成外框…（第 ${pi + 1}/${pages.length} 頁）`);
+    const res = doc.resolve(pg.inh.Resources);
+    const cRef = pg.dict.get('Contents');
+    const c = doc.resolve(cRef);
+    const list = (Array.isArray(c) ? c : [cRef]).map((r) => ({ ref: r, st: doc.resolve(r) })).filter((e) => e.st instanceof PDFStream);
+    if (list.length && !doneStreams.has(list[0].st)) {
+      list.forEach((e) => doneStreams.add(e.st));
+      const parts = [];
+      let okDecode = true;
+      for (const e of list) { try { parts.push(doc.decode(e.st), NL); } catch (err) { okDecode = false; } }
+      if (okDecode) {
+        const r = await convertHolder(concatBytes(parts), res instanceof PDFDict ? res : null);
+        if (r.changed) {
+          list[0].st.newData = r.bytes; list[0].st.newEncoded = null;
+          if (list.length > 1) pg.dict.set('Contents', list[0].ref instanceof PDFRef ? list[0].ref : doc.addObject(list[0].st));
+        }
+      } else report.warnings.push(`第 ${pi + 1} 頁的內容無法解碼，已保留原樣`);
+    }
+    await walkRes(res, 0);
+    const annots = doc.resolve(pg.dict.get('Annots'));
+    if (Array.isArray(annots)) {
+      for (const aRef of annots) {
+        const an = doc.resolve(aRef); if (!(an instanceof PDFDict)) continue;
+        const ap = doc.resolve(an.get('AP')); if (!(ap instanceof PDFDict)) continue;
+        for (const k of ['N', 'R', 'D']) {
+          const v = doc.resolve(ap.get(k));
+          const sts = v instanceof PDFStream ? [v] : v instanceof PDFDict ? [...v.map.values()].map((r) => doc.resolve(r)).filter((s) => s instanceof PDFStream) : [];
+          for (const s of sts) { if (doneStreams.has(s)) continue; doneStreams.add(s); await handleForm(s, res, 0); }
+        }
+      }
+    }
+    await tick();
+  }
+  // remove fonts that no longer have any text using them
+  for (const res of resUsed) {
+    const fd = doc.resolve(res.get('Font'));
+    if (!(fd instanceof PDFDict)) continue;
+    for (const [nm, ref] of [...fd.map]) {
+      const fi = getFont(ref);
+      if (!fi || fi.keptUses === 0) fd.delete(nm);
+    }
+    if (fd.map.size === 0) res.delete('Font');
+  }
+  for (const fi of fontsSeen) {
+    let status, message = '';
+    if (!fi.ok) { status = fi.keptUses ? 'failed' : 'unused-failed'; message = fi.reason; }
+    else if (fi.keptUses) { status = 'partial'; message = '部分文字和無法轉換的字型混排，保留原文字'; }
+    else if (fi.glyphCount) status = 'converted';
+    else status = 'unused';
+    if (fi.ok && fi.notdefCount > 0 && fi.glyphCount) message = (message ? message + '；' : '') + `有 ${fi.notdefCount} 個字對應不到字形，請核對`;
+    report.fonts.push({ name: fi.displayName, type: fi.typeLabel || fi.subtype || '', status, message, glyphs: fi.glyphCount });
+  }
+  const failed = report.fonts.filter((f) => f.status === 'failed' || f.status === 'partial');
+  if (failed.length) report.warnings.push('有字型無法轉外框，這些文字保留原樣：' + failed.map((f) => f.name).join('、'));
+
+  /* ---- images: effective resolution & resampling ---- */
+  await progress('檢查圖片解析度…');
+  const uses = new Map();
+  const walkImages = (data, res, ctm, uu, depth, stackForms) => {
+    let ops; try { ops = parseContentOps(data); } catch (e) { return; }
+    let m = ctm.slice(); const st = [];
+    const xo = doc.resolve(res && res.get('XObject'));
+    for (const o of ops) {
+      if (o.op === 'q') st.push(m);
+      else if (o.op === 'Q') { if (st.length) m = st.pop(); }
+      else if (o.op === 'cm' && o.args.length >= 6) m = mul(o.args.slice(0, 6).map((v) => num(v)), m);
+      else if (o.op === 'Do' && xo instanceof PDFDict) {
+        const nm = o.args[0] instanceof PDFName ? o.args[0].name : null;
+        const ref = nm ? xo.get(nm) : null; const x = doc.resolve(ref);
+        if (!(x instanceof PDFStream)) continue;
+        const sub = doc.resolve(x.dict.get('Subtype'));
+        if (isName(sub, 'Image')) {
+          const wPt = Math.hypot(m[0], m[1]) * uu, hPt = Math.hypot(m[2], m[3]) * uu;
+          let u = uses.get(x);
+          if (!u) { u = { st: x, name: nm, maxW: 0, maxH: 0 }; uses.set(x, u); }
+          u.maxW = Math.max(u.maxW, wPt); u.maxH = Math.max(u.maxH, hPt);
+        } else if (isName(sub, 'Form') && depth < 20 && !stackForms.has(x)) {
+          let fdata; try { fdata = doc.decode(x); } catch (e) { continue; }
+          const fm = doc.resolve(x.dict.get('Matrix'));
+          const mm = Array.isArray(fm) && fm.length === 6 ? fm.map((v) => num(doc.resolve(v))) : IDENT;
+          const fres = doc.resolve(x.dict.get('Resources'));
+          stackForms.add(x);
+          walkImages(fdata, fres instanceof PDFDict ? fres : res, mul(mm, m), uu, depth + 1, stackForms);
+          stackForms.delete(x);
+        }
+      }
+    }
+  };
+  for (const pg of pages) {
+    const res = doc.resolve(pg.inh.Resources);
+    const cRef = pg.dict.get('Contents'); const c = doc.resolve(cRef);
+    const list = (Array.isArray(c) ? c : [cRef]).map((r) => doc.resolve(r)).filter((s) => s instanceof PDFStream);
+    const parts = [];
+    for (const s of list) {
+      try {
+        if (s.newData) parts.push(s.newData, NL);
+        else parts.push(doc.decode(s), NL);
+      } catch (e) { /* skip */ }
+    }
+    walkImages(concatBytes(parts), res instanceof PDFDict ? res : null, IDENT, num(doc.resolve(pg.dict.get('UserUnit')), 1), 0, new Set());
+  }
+  const smDone = new Set();
+  const target = Math.max(1, num(opts.dpi, 300));
+  let idx = 0;
+  for (const u of uses.values()) {
+    idx++;
+    const d = u.st.dict;
+    const W = num(doc.resolve(d.get('Width'))), H = num(doc.resolve(d.get('Height')));
+    const item = { name: u.name || ('圖片 ' + idx), wPx: W, hPx: H, wCm: u.maxW / 72 * 2.54, hCm: u.maxH / 72 * 2.54, ppi: 0, newW: W, newH: H, newPpi: 0, status: 'keep', message: '' };
+    report.images.push(item);
+    if (!u.maxW || !u.maxH || !W || !H) { item.status = 'skip'; item.message = '無法判斷顯示尺寸'; continue; }
+    const ppiX = W / (u.maxW / 72), ppiY = H / (u.maxH / 72), ppi = Math.min(ppiX, ppiY);
+    item.ppi = ppi; item.newPpi = ppi;
+    if (opts.dpiMode === 'off') { item.message = '未調整'; continue; }
+    const s = target / ppi;
+    if (opts.dpiMode === 'up' && s <= 1.01) { item.message = '已達目標'; continue; }
+    if (Math.abs(s - 1) <= 0.01) { item.message = '已是目標解析度'; continue; }
+    const nW = Math.max(1, Math.round(W * s)), nH = Math.max(1, Math.round(H * s));
+    if (nW * nH > 200e6) { item.status = 'skip'; item.message = `放大後 ${nW}×${nH} 像素太大，已略過`; continue; }
+    try {
+      await progress(`調整圖片解析度…（${idx}/${uses.size}，${nW}×${nH} px）`);
+      await resampleImage(doc, u.st, nW, nH, hooks, opts, smDone, tick);
+      item.newW = nW; item.newH = nH; item.newPpi = target; item.status = s > 1 ? 'up' : 'down';
+    } catch (e) {
+      item.status = 'skip';
+      item.message = e instanceof Skip ? e.message + '，未調整' : '處理失敗，未調整（' + (e.message || e) + '）';
+    }
+  }
+
+  await progress('寫出檔案…');
+  const output = await writePDF(doc, progress);
+  return { output, report };
+}
+
+global.OutlineCore = { processPDF, PDFDoc, parseContentOps, FontInfo, inflateSync, decodeJPEG, encodeJPEG, version: '1.1' };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Let the progress text paint. Hidden tabs get no animation frames, so don't wait for one there.
+  const nextFrame = () => (document.hidden ? Promise.resolve() : new Promise((r) => {
+    let done = false;
+    const go = () => { if (!done) { done = true; r(); } };
+    requestAnimationFrame(() => setTimeout(go, 0));
+    setTimeout(go, 120);
+  }));
+  const fmt1 = (v) => (Math.round(v * 10) / 10).toString();
+
+  /* ---------- settings ---------- */
+  const dpiInput = $('#dpi');
+  const chips = [...document.querySelectorAll('.chip[data-dpi]')];
+  const modeInputs = [...document.querySelectorAll('input[name="mode"]')];
+  function loadSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem('outline-tool-settings') || '{}');
+      if (s.dpi) dpiInput.value = s.dpi;
+      if (s.mode) modeInputs.forEach((m) => { m.checked = m.value === s.mode; });
+    } catch (e) { /* ignore */ }
+    syncChips();
+  }
+  function saveSettings() {
+    try { localStorage.setItem('outline-tool-settings', JSON.stringify(getSettings())); } catch (e) { /* ignore */ }
+  }
+  function getSettings() {
+    let dpi = Math.round(Number(dpiInput.value));
+    if (!isFinite(dpi) || dpi < 50) dpi = 50;
+    if (dpi > 2400) dpi = 2400;
+    const mode = (modeInputs.find((m) => m.checked) || {}).value || 'up';
+    return { dpi, mode };
+  }
+  function syncChips() {
+    const v = String(Math.round(Number(dpiInput.value)));
+    chips.forEach((c) => c.setAttribute('aria-pressed', c.dataset.dpi === v ? 'true' : 'false'));
+    const off = getSettings().mode === 'off';
+    dpiInput.disabled = off; chips.forEach((c) => { c.disabled = off; });
+  }
+  chips.forEach((c) => c.addEventListener('click', () => { dpiInput.value = c.dataset.dpi; syncChips(); saveSettings(); }));
+  dpiInput.addEventListener('input', () => { syncChips(); saveSettings(); });
+  dpiInput.addEventListener('change', () => { dpiInput.value = getSettings().dpi; syncChips(); saveSettings(); });
+  modeInputs.forEach((m) => m.addEventListener('change', () => { syncChips(); saveSettings(); }));
+  loadSettings();
+
+  /* ---------- image hooks (browser) ---------- */
+  // JPEGs are decoded/encoded by the built-in codec; the browser decoder is only a fallback
+  // for RGB/gray JPEG variants it does not handle (e.g. arithmetic coding).
+  const hooks = {
+    async decodeJpeg(bytes) {
+      const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+      const c = new OffscreenCanvas(bmp.width, bmp.height);
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(bmp, 0, 0);
+      const id = ctx.getImageData(0, 0, bmp.width, bmp.height);
+      bmp.close();
+      return { width: id.width, height: id.height, data: id.data };
+    },
+  };
+
+  /* ---------- files ---------- */
+  const entries = [];
+  let queue = Promise.resolve();
+  const drop = $('#drop'), fileInput = $('#file');
+  drop.addEventListener('click', () => fileInput.click());
+  drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+  fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
+  document.addEventListener('dragover', (e) => e.preventDefault());
+  document.addEventListener('drop', (e) => { e.preventDefault(); if (!drop.contains(e.target)) addFiles(e.dataTransfer.files); });
+
+  async function addFiles(list) {
+    for (const f of [...list]) {
+      if (!/\.(pdf|ai)$/i.test(f.name) && f.type !== 'application/pdf') continue;
+      const entry = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()), output: null, report: null, urls: [] };
+      entries.push(entry);
+      entry.el = document.createElement('article');
+      entry.el.className = 'card result';
+      $('#results').prepend(entry.el);
+      $('#toolbar').hidden = false;
+      enqueue(entry);
+    }
+  }
+  window.__outlineAddFiles = addFiles; // used for local testing
+  window.__outlineEntries = entries;
+  function enqueue(entry) {
+    renderPending(entry);
+    queue = queue.then(() => run(entry));
+    return queue;
+  }
+  $('#redoAll').addEventListener('click', () => entries.forEach(enqueue));
+  $('#dlAll').addEventListener('click', async () => {
+    for (const e of entries) if (e.output) { download(e, 'ai'); await new Promise((r) => setTimeout(r, 400)); }
+  });
+
+  function baseName(n) { return n.replace(/\.(pdf|ai)$/i, ''); }
+  function download(entry, ext) {
+    const blob = new Blob([entry.output], { type: ext === 'pdf' ? 'application/pdf' : 'application/illustrator' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = baseName(entry.name) + '_外框.' + ext;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+
+  function renderPending(entry) {
+    entry.urls.forEach((u) => URL.revokeObjectURL(u)); entry.urls = [];
+    entry.el.innerHTML = `<div class="head"><div class="fname">${esc(entry.name)}</div><span class="pill run">等待中</span></div><div class="progress">排隊中…</div>`;
+  }
+  async function run(entry) {
+    const s = getSettings();
+    entry.settings = s;
+    entry.el.innerHTML = `<div class="head"><div class="fname">${esc(entry.name)}</div><span class="pill run">處理中</span></div><div class="progress">開始…</div>`;
+    const prog = $('.progress', entry.el);
+    const t0 = performance.now();
+    try {
+      const { output, report } = await OutlineCore.processPDF(entry.bytes, { dpi: s.dpi, dpiMode: s.mode }, Object.assign({}, hooks, {
+        progress: async (msg) => { prog.textContent = msg; await nextFrame(); },
+      }));
+      entry.output = output; entry.report = report; entry.ms = performance.now() - t0;
+      renderDone(entry);
+    } catch (e) {
+      console.error(e);
+      entry.output = null;
+      entry.el.innerHTML = `<div class="head"><div class="fname">${esc(entry.name)}</div><span class="pill bad">失敗</span></div>
+        <div class="notes bad">${esc(e && e.message ? e.message : String(e))}</div>
+        <div class="actions"><button class="btn" data-act="redo">重新轉換</button></div>`;
+      $('[data-act="redo"]', entry.el).addEventListener('click', () => enqueue(entry));
+    }
+  }
+
+  const FONT_ST = {
+    converted: ['已轉外框', 'st-ok'], unused: ['未使用', 'st-muted'], 'unused-failed': ['未使用', 'st-muted'],
+    failed: ['無法轉換，保留文字', 'st-bad'], partial: ['部分保留文字', 'st-warn'],
+  };
+  function renderDone(entry) {
+    const r = entry.report, s = entry.settings;
+    const pg = r.pages[0] || { wCm: 0, hCm: 0 };
+    const converted = r.fonts.filter((f) => f.status === 'converted');
+    const bad = r.fonts.filter((f) => f.status === 'failed' || f.status === 'partial');
+    const changedImgs = r.images.filter((i) => i.status === 'up' || i.status === 'down');
+    const skippedImgs = r.images.filter((i) => i.status === 'skip');
+    let pill = '<span class="pill ok">完成</span>';
+    if (bad.length) pill = '<span class="pill warn">完成，有文字未轉</span>';
+    if (!r.glyphs && !bad.length) pill = '<span class="pill warn">完成，檔案裡沒有文字</span>';
+    const sum = [];
+    sum.push(r.glyphs ? `已轉外框 ${r.glyphs.toLocaleString()} 個字` : '沒有需要轉外框的文字');
+    if (converted.length) sum.push(`字型 ${new Set(converted.map((f) => f.name)).size} 種`);
+    sum.push(`${fmt1(pg.wCm)} × ${fmt1(pg.hCm)} cm` + (r.pageCount > 1 ? `（共 ${r.pageCount} 頁）` : ''));
+    if (r.images.length) {
+      if (s.mode === 'off') sum.push(`圖片 ${r.images.length} 張（未調整）`);
+      else sum.push(changedImgs.length ? `圖片 ${changedImgs.length}/${r.images.length} 張調整為 ${s.dpi} DPI` : `圖片 ${r.images.length} 張都已達 ${s.dpi} DPI`);
+    }
+    const n = entry.output.length;
+    sum.push(n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
+
+    const notes = [];
+    if (bad.length) notes.push(`<div class="notes bad"><b>這些字型沒辦法轉外框，文字保留原樣：</b>${bad.map((f) => esc(f.name) + (f.message ? `（${esc(f.message)}）` : '')).join('、')}。<br>通常是字型沒有內嵌在 PDF 裡，請在原設計軟體匯出 PDF 時勾選「內嵌字型」，或在有這個字型的電腦上轉外框。</div>`);
+    const warns = r.fonts.filter((f) => f.status === 'converted' && f.message).map((f) => `${esc(f.name)}：${esc(f.message)}`);
+    if (skippedImgs.length && s.mode !== 'off') warns.push(`有 ${skippedImgs.length} 張圖片沒有調整解析度（原因見下方圖片清單）`);
+    if (r.pageCount > 1) warns.push(`這份 PDF 有 ${r.pageCount} 頁，Illustrator 開 .ai 只會開第 1 頁；其他頁請用 .pdf 在 Illustrator 開啟時選頁。`);
+    r.warnings.filter((w) => !w.startsWith('有字型無法轉外框')).forEach((w) => warns.push(esc(w)));
+    if (warns.length) notes.push(`<div class="notes warn"><ul>${warns.map((w) => `<li>${w}</li>`).join('')}</ul></div>`);
+    if (r.removedAIData) notes.push(`<div class="notes info">已移除原 .ai 的 Illustrator 私有編輯資料，讓 Illustrator 讀到轉好外框的內容（圖層會變成一般群組）。</div>`);
+
+    const fontRows = r.fonts.map((f) => {
+      const st = FONT_ST[f.status] || [f.status, ''];
+      return `<tr><td>${esc(f.name)}</td><td>${esc(f.type)}</td><td class="num">${f.glyphs || '–'}</td><td class="${st[1]}">${st[0]}${f.message && f.status !== 'converted' ? `<br><small>${esc(f.message)}</small>` : ''}${f.message && f.status === 'converted' ? `<br><small class="st-warn">${esc(f.message)}</small>` : ''}</td></tr>`;
+    }).join('');
+    const imgRows = r.images.map((i) => {
+      let st;
+      if (i.status === 'up') st = `<span class="st-ok">已放大到 ${s.dpi} DPI</span>`;
+      else if (i.status === 'down') st = `<span class="st-ok">已縮小到 ${s.dpi} DPI</span>`;
+      else if (i.status === 'skip') st = `<span class="st-warn">略過：${esc(i.message)}</span>`;
+      else st = `<span class="st-muted">${esc(i.message || '維持原樣')}</span>`;
+      const after = (i.status === 'up' || i.status === 'down') ? `${i.newW} × ${i.newH}` : '–';
+      return `<tr><td>${esc(i.name)}</td><td class="num">${fmt1(i.wCm)} × ${fmt1(i.hCm)} cm</td><td class="num">${i.wPx} × ${i.hPx}</td><td class="num">${i.ppi ? Math.round(i.ppi) : '–'}</td><td class="num">${after}</td><td>${st}</td></tr>`;
+    }).join('');
+
+    entry.el.innerHTML = `
+      <div class="head"><div class="fname">${esc(entry.name)}</div>${pill}</div>
+      <p class="summary">${sum.join(' · ')}</p>
+      <div class="actions">
+        <button class="btn primary" data-act="ai">下載 .ai</button>
+        <button class="btn" data-act="pdf">下載 .pdf</button>
+        <button class="btn" data-act="preview" aria-expanded="false">預覽比對</button>
+        <button class="btn" data-act="redo">用目前設定重新轉換</button>
+      </div>
+      ${notes.join('')}
+      ${r.fonts.length ? `<details class="tbl"><summary>字型（${r.fonts.length}）</summary><table><thead><tr><th>字型</th><th>格式</th><th>字數</th><th>結果</th></tr></thead><tbody>${fontRows}</tbody></table></details>` : ''}
+      ${r.images.length ? `<details class="tbl"><summary>圖片（${r.images.length}）</summary><table><thead><tr><th>名稱</th><th>印刷尺寸</th><th>原始像素</th><th>原 DPI</th><th>調整後像素</th><th>結果</th></tr></thead><tbody>${imgRows}</tbody></table></details>` : ''}
+      <div class="preview" hidden></div>`;
+    $('[data-act="ai"]', entry.el).addEventListener('click', () => download(entry, 'ai'));
+    $('[data-act="pdf"]', entry.el).addEventListener('click', () => download(entry, 'pdf'));
+    $('[data-act="redo"]', entry.el).addEventListener('click', () => enqueue(entry));
+    const pv = $('.preview', entry.el), pb = $('[data-act="preview"]', entry.el);
+    pb.addEventListener('click', () => {
+      if (!pv.hidden) { pv.hidden = true; pb.setAttribute('aria-expanded', 'false'); pb.textContent = '預覽比對'; return; }
+      if (!pv.childElementCount) {
+        const u1 = URL.createObjectURL(new Blob([entry.bytes], { type: 'application/pdf' }));
+        const u2 = URL.createObjectURL(new Blob([entry.output], { type: 'application/pdf' }));
+        entry.urls.push(u1, u2);
+        pv.innerHTML = `<figure><figcaption>原始檔</figcaption><iframe title="原始檔預覽" src="${u1}#view=Fit"></iframe></figure>
+          <figure><figcaption>轉外框後</figcaption><iframe title="轉換後預覽" src="${u2}#view=Fit"></iframe></figure>`;
+      }
+      pv.hidden = false; pb.setAttribute('aria-expanded', 'true'); pb.textContent = '收起預覽';
+    });
+  }
+})();
+</script>
+</body>
+</html>
